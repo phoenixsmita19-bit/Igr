@@ -100,7 +100,6 @@ jobs:
               android:height="108dp"
               android:viewportWidth="108"
               android:viewportHeight="108">
-              <!-- Document body -->
               <path
                   android:fillColor="#00000000"
                   android:strokeColor="#FFFFFF"
@@ -108,18 +107,15 @@ jobs:
                   android:strokeLineJoin="round"
                   android:strokeLineCap="round"
                   android:pathData="M34,26 L62,26 L74,38 L74,80 C74,82.2 72.2,84 70,84 L34,84 C31.8,84 30,82.2 30,80 L30,30 C30,27.8 31.8,26 34,26 Z"/>
-              <!-- Folded corner -->
               <path
                   android:fillColor="#00000000"
                   android:strokeColor="#FFFFFF"
                   android:strokeWidth="3.6"
                   android:strokeLineJoin="round"
                   android:pathData="M62,26 L62,38 L74,38"/>
-              <!-- Document text lines -->
               <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:pathData="M39,46 L55,46"/>
               <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:pathData="M39,55 L65,55"/>
               <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:pathData="M39,64 L57,64"/>
-              <!-- Key circle + stem -->
               <path
                   android:fillColor="#00000000"
                   android:strokeColor="#FFFFFF"
@@ -131,7 +127,6 @@ jobs:
                   android:strokeWidth="3.4"
                   android:strokeLineCap="round"
                   android:pathData="M47,75 L61,75 M56,75 L56,78.5 M60,75 L60,78.5"/>
-              <!-- Green checkmark badge -->
               <path
                   android:fillColor="#00000000"
                   android:strokeColor="#22C55E"
@@ -267,6 +262,7 @@ jobs:
           import android.webkit.JavascriptInterface
           import android.webkit.ValueCallback
           import android.webkit.WebChromeClient
+          import android.webkit.WebResourceRequest
           import android.webkit.WebView
           import android.webkit.WebViewClient
           import android.widget.Button
@@ -304,15 +300,15 @@ jobs:
                   btnTabManager = findViewById(R.id.btnTabManager)
                   btnTabPortal = findViewById(R.id.btnTabPortal)
 
-                  // Pro HTML Manager WebView
                   managerWebView.settings.javaScriptEnabled = true
                   managerWebView.settings.domStorageEnabled = true
                   managerWebView.settings.databaseEnabled = true
                   managerWebView.settings.allowFileAccess = true
                   managerWebView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
                   managerWebView.webViewClient = object : WebViewClient() {
-                      override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                          if (url != null && url.contains("efilingigr.maharashtra.gov.in")) {
+                      override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                          val url = request?.url?.toString() ?: return false
+                          if (url.contains("efilingigr.maharashtra.gov.in")) {
                               portalWebView.loadUrl(url)
                               showPortalTab()
                               return true
@@ -334,7 +330,6 @@ jobs:
                   }
                   managerWebView.loadUrl("file:///android_asset/index.html")
 
-                  // Live Maharashtra IGR WebView
                   portalWebView.settings.javaScriptEnabled = true
                   portalWebView.settings.domStorageEnabled = true
                   portalWebView.settings.databaseEnabled = true
@@ -386,16 +381,75 @@ jobs:
               private fun injectAutofill() {
                   val obj = try { JSONObject(selectedAgreementJson) } catch (e: Exception) { JSONObject() }
                   val version = obj.optString("portalVersion", "2.0")
-                  val js = "(function(){const D=$obj;const v='$version';const t=document.body.innerText.toLowerCase();const isT=t.includes('licensee')&&!t.includes('licensor');const P=isT?{name:D.tenantName||'',dob:D.tenantDob||'',addr:D.tenantAddress||'',occ:D.tenantOccupation||'',aadhaar:D.tenantAadhaar||'',pan:D.tenantPan||'',mobile:D.tenantMobile||'',email:D.tenantEmail||''}:{name:D.ownerName||'',dob:D.ownerDob||'',addr:D.ownerAddress||'',occ:D.ownerOccupation||'',aadhaar:D.ownerAadhaar||'',pan:D.ownerPan||'',mobile:D.ownerMobile||'',email:D.ownerEmail||''};const fn=P.name.trim().split(/\s+/);const map=[[/(flat|unit|shop).*no|property.*no/,D.flatNo||''],[/(building|society|apartment|complex)/,D.building||''],[/(location|locality|village|road|taluka)/,D.taluka||''],[/(area|sq\.?\s*ft|built|carpet)/,D.area||''],[/(rent|monthly|license\s*fee|compensation)/,D.rent||''],[/(deposit|security)/,D.deposit||''],[/(period|month|duration)/,D.months||''],[/(start|from|commenc).*date/,D.startDate||''],[/(end|to|expir).*date/,D.endDate||''],[/(aadhaar|uid)/,P.aadhaar],[/(pan)/,P.pan],[/(mobile|phone|contact)/,P.mobile],[/(email|e-mail)/,P.email],[/(occupation|profession)/,P.occ],[/(dob|birth)/,P.dob],[/(first\s*name)/,fn[0]||''],[/(last\s*name|surname)/,fn.slice(1).join(' ')||''],[/(full\s*name|party\s*name|name)/,P.name],[/(address)/,P.addr]];let n=0;document.querySelectorAll('input[type="text"],input[type="tel"],input[type="email"],input:not([type]),textarea').forEach(el=>{if(el.disabled||el.readOnly||el.value)return;const txt=((el.id||'')+' '+(el.name||'')+' '+(el.placeholder||'')+' '+(el.closest('tr,div,td,label')?.innerText||'')).toLowerCase();if(/captcha|password|otp|token/.test(txt))return;for(const [re,val] of map){if(val&&re.test(txt)){el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));n++;break;}}});return n;})();"
+                  val js = """
+                      (function(){
+                        const D = $obj;
+                        const t = document.body.innerText.toLowerCase();
+                        const isT = t.includes('licensee') && !t.includes('licensor');
+                        const P = isT ? {
+                          name: D.tenantName || '', dob: D.tenantDob || '', addr: D.tenantAddress || '',
+                          occ: D.tenantOccupation || '', aadhaar: D.tenantAadhaar || '', pan: D.tenantPan || '',
+                          mobile: D.tenantMobile || '', email: D.tenantEmail || ''
+                        } : {
+                          name: D.ownerName || '', dob: D.ownerDob || '', addr: D.ownerAddress || '',
+                          occ: D.ownerOccupation || '', aadhaar: D.ownerAadhaar || '', pan: D.ownerPan || '',
+                          mobile: D.ownerMobile || '', email: D.ownerEmail || ''
+                        };
+                        const fn = P.name.trim().split(/\s+/);
+                        const map = [
+                          [/(flat|unit|shop).*no|property.*no/, D.flatNo || ''],
+                          [/(building|society|apartment|complex)/, D.building || ''],
+                          [/(location|locality|village|road|taluka)/, D.taluka || ''],
+                          [/(area|sq\.?\s*ft|built|carpet)/, D.area || ''],
+                          [/(rent|monthly|license\s*fee|compensation)/, D.rent || ''],
+                          [/(deposit|security)/, D.deposit || ''],
+                          [/(period|month|duration)/, D.months || ''],
+                          [/(start|from|commenc).*date/, D.startDate || ''],
+                          [/(end|to|expir).*date/, D.endDate || ''],
+                          [/(aadhaar|uid)/, P.aadhaar],
+                          [/(pan)/, P.pan],
+                          [/(mobile|phone|contact)/, P.mobile],
+                          [/(email|e-mail)/, P.email],
+                          [/(occupation|profession)/, P.occ],
+                          [/(dob|birth)/, P.dob],
+                          [/(first\s*name)/, fn[0] || ''],
+                          [/(last\s*name|surname)/, fn.slice(1).join(' ') || ''],
+                          [/(full\s*name|party\s*name|name)/, P.name],
+                          [/(address)/, P.addr]
+                        ];
+                        let n = 0;
+                        document.querySelectorAll('input[type="text"],input[type="tel"],input[type="email"],input:not([type]),textarea').forEach(el => {
+                          if (el.disabled || el.readOnly || el.value) return;
+                          const txt = ((el.id||'')+' '+(el.name||'')+' '+(el.placeholder||'')+' '+(el.closest('tr,div,td,label')?.innerText||'')).toLowerCase();
+                          if (/captcha|password|otp|token/.test(txt)) return;
+                          for (const [re, val] of map) {
+                            if (val && re.test(txt)) {
+                              el.value = val;
+                              el.dispatchEvent(new Event('input', {bubbles: true}));
+                              el.dispatchEvent(new Event('change', {bubbles: true}));
+                              n++;
+                              break;
+                            }
+                          }
+                        });
+                        return n;
+                      })();
+                  """.trimIndent()
                   portalWebView.evaluateJavascript(js) { res ->
-                      val n = res?.replace(""", "") ?: "0"
+                      val n = res?.replace("\"", "") ?: "0"
                       Toast.makeText(this, "v$version filled $n field(s) — check dropdowns & CAPTCHA", Toast.LENGTH_SHORT).show()
                   }
               }
 
               private fun grabTokenFromPortal() {
-                  portalWebView.evaluateJavascript("(function(){const m=document.body.innerText.match(/Token\s*(?:No|Number|#)?[:\s-]*([0-9A-Z-]{6,24})/i);return m?m[1]:'';})();") { raw ->
-                      val token = raw?.replace(""", "")?.trim() ?: ""
+                  val js = """
+                      (function(){
+                        const m = document.body.innerText.match(/Token\s*(?:No|Number|#)?[:\s-]*([0-9A-Z-]{6,24})/i);
+                        return m ? m[1] : '';
+                      })();
+                  """.trimIndent()
+                  portalWebView.evaluateJavascript(js) { raw ->
+                      val token = raw?.replace("\"", "")?.trim() ?: ""
                       if (token.isNotEmpty()) {
                           val obj = try { JSONObject(selectedAgreementJson) } catch (e: Exception) { JSONObject() }
                           val pw = obj.optString("tokenPassword", "(not set)")
@@ -403,10 +457,7 @@ jobs:
                           managerWebView.evaluateJavascript("if(window.onTokenCaptured)window.onTokenCaptured('$token');", null)
                           AlertDialog.Builder(this)
                               .setTitle("Token Captured & Saved")
-                              .setMessage("Token No: $token
-          Password: $pw
-
-          Saved to Manager & copied to clipboard.")
+                              .setMessage("Token No: $token\nPassword: $pw\n\nSaved to Manager & copied to clipboard.")
                               .setPositiveButton("OK", null)
                               .show()
                       } else {
@@ -1027,6 +1078,14 @@ jobs:
                       </select>
                     </div>
                     <div>
+                      <label for="scanDocType">Document Type</label>
+                      <select id="scanDocType">
+                        <option value="auto">Auto-detect (Aadhaar + PAN)</option>
+                        <option value="pan">PAN Card (Enhanced PAN Mode)</option>
+                        <option value="aadhaar">Aadhaar Card (Front + Back)</option>
+                      </select>
+                    </div>
+                    <div class="span-2">
                       <label for="scanStatusLabel">Extraction Status</label>
                       <input id="scanStatusLabel" readonly value="Ready — select image or PDF files">
                     </div>
@@ -1346,7 +1405,7 @@ jobs:
                       <span>Rent: <strong>₹${Number(a.rent || 0).toLocaleString("en-IN")}</strong>/mo</span>
                       <span>Deposit: <strong>₹${Number(a.deposit || 0).toLocaleString("en-IN")}</strong></span>
                       <span>${esc(a.months || "11")} mo (${esc(a.startDate || "-")} to ${esc(a.endDate || "-")})</span>
-                      ${a.tokenNo ? `<span>Token: <strong>${esc(a.tokenNo)}</strong></span>` : ""}
+                      ${a.ownerPan ? `<span>Owner PAN: <strong>${esc(a.ownerPan)}</strong></span>` : ""}${a.tenantPan ? `<span>Tenant PAN: <strong>${esc(a.tenantPan)}</strong></span>` : ""}${a.tokenNo ? `<span>Token: <strong>${esc(a.tokenNo)}</strong></span>` : ""}
                     </div>
                     <div class="agreement-actions">
                       <button type="button" class="btn-sm btn-primary" data-act="autofill" data-id="${esc(a.id)}">Autofill</button>
@@ -1769,19 +1828,104 @@ jobs:
                 if (label) status.value = label;
               }
 
-              async function extractTextFromImage(source, onProg) {
+              // Image preprocessing: upscale + grayscale + contrast stretch (optionally binary threshold)
+              function loadImageElement(file) {
+                return new Promise((resolve, reject) => {
+                  const url = URL.createObjectURL(file);
+                  const img = new Image();
+                  img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                  img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+                  img.src = url;
+                });
+              }
+
+              function preprocessCanvas(source, mode) {
+                const sw = source.width || source.naturalWidth || 1000;
+                const sh = source.height || source.naturalHeight || 700;
+                const targetW = Math.min(2200, Math.max(1500, sw));
+                const scale = targetW / sw;
+                const w = Math.round(sw * scale);
+                const h = Math.round(sh * scale);
+
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(source, 0, 0, w, h);
+
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const d = imgData.data;
+
+                // Convert to grayscale & find luminance range for contrast stretch
+                const gray = new Uint8Array(w * h);
+                let minL = 255, maxL = 0;
+                for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+                  // Weighted luminance favors dark blue/black PAN text over cyan card background
+                  const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                  gray[p] = g;
+                  if (g < minL) minL = g;
+                  if (g > maxL) maxL = g;
+                }
+                const range = Math.max(1, maxL - minL);
+                let sum = 0;
+                for (let p = 0; p < gray.length; p++) {
+                  const stretched = Math.min(255, Math.max(0, Math.round(((gray[p] - minL) / range) * 255)));
+                  gray[p] = stretched;
+                  sum += stretched;
+                }
+                const mean = sum / gray.length;
+                const thresh = Math.max(95, Math.min(185, mean * 0.88));
+
+                for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+                  let v = gray[p];
+                  if (mode === "threshold") {
+                    v = v < thresh ? 0 : 255;
+                  } else {
+                    // Strong contrast boost
+                    v = Math.min(255, Math.max(0, Math.round((v - 128) * 1.45 + 128)));
+                  }
+                  d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+                }
+                ctx.putImageData(imgData, 0, 0);
+                return canvas;
+              }
+
+              async function runTesseract(canvas, onProg, whitelist) {
                 if (!window.Tesseract) throw new Error("OCR library not loaded (check internet connection)");
-                const res = await window.Tesseract.recognize(source, "eng", {
+                const opts = {
                   logger: (m) => {
                     if (m.status === "recognizing text" && typeof m.progress === "number" && onProg) {
                       onProg(m.progress);
                     }
                   }
-                });
+                };
+                if (whitelist) {
+                  opts.tessedit_char_whitelist = whitelist;
+                }
+                const res = await window.Tesseract.recognize(canvas, "eng", opts);
                 return (res && res.data && res.data.text) ? res.data.text : "";
               }
 
-              async function extractTextFromPdf(file, onStatus) {
+              async function extractTextFromImageSource(source, onProg, docType) {
+                const cContrast = preprocessCanvas(source, "contrast");
+                const text1 = await runTesseract(cContrast, (p) => onProg(p * 0.55));
+                let combined = text1;
+
+                // Run a second high-contrast threshold pass whenever PAN mode is selected
+                // OR when no valid PAN/Aadhaar was found in pass 1
+                const quick = parseDocumentText(text1);
+                const needsPass2 = docType === "pan" || !quick.pan || (docType !== "pan" && !quick.aadhaar);
+                if (needsPass2) {
+                  const cThresh = preprocessCanvas(source, "threshold");
+                  const text2 = await runTesseract(cThresh, (p) => onProg(0.55 + p * 0.45));
+                  combined += "\n---PASS2---\n" + text2;
+                }
+                return combined;
+              }
+
+              async function extractTextFromPdf(file, onStatus, docType) {
                 if (!window.pdfjsLib) throw new Error("PDF library not loaded (check internet connection)");
                 const buf = await file.arrayBuffer();
                 const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
@@ -1795,43 +1939,101 @@ jobs:
                     const tc = await page.getTextContent();
                     pageText = tc.items.map((it) => it.str).join(" ").trim();
                   } catch (e) {}
-                  // If PDF is scanned (little/no selectable text), render page to canvas and run OCR
                   if (pageText.replace(/\s+/g, "").length < 30) {
                     onStatus(`OCR scanning PDF page ${p}/${maxPages}...`, Math.round(((p - 0.5) / maxPages) * 100));
-                    const vp = page.getViewport({ scale: 2.0 });
+                    const vp = page.getViewport({ scale: 2.5 });
                     const canvas = document.createElement("canvas");
                     canvas.width = vp.width;
                     canvas.height = vp.height;
                     const ctx = canvas.getContext("2d");
                     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-                    pageText = await extractTextFromImage(canvas, (pr) => {
+                    pageText = await extractTextFromImageSource(canvas, (pr) => {
                       onStatus(`OCR page ${p}/${maxPages}: ${Math.round(pr * 100)}%`, Math.round(((p - 1 + pr) / maxPages) * 100));
-                    });
+                    }, docType);
                   }
                   combined += "\n" + pageText;
                 }
                 return combined;
               }
 
+              // Repair common OCR lookalike confusions inside a 10-char PAN candidate
+              function repairPanCandidate(raw) {
+                const s = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+                if (s.length !== 10) return "";
+                const toLetter = { "0": "O", "1": "I", "2": "Z", "5": "S", "6": "G", "8": "B" };
+                const toDigit  = { "O": "0", "Q": "0", "D": "0", "I": "1", "L": "1", "Z": "2", "S": "5", "G": "6", "B": "8" };
+                let out = "";
+                for (let i = 0; i < 10; i++) {
+                  const ch = s[i];
+                  if (i < 5 || i === 9) {
+                    out += /[A-Z]/.test(ch) ? ch : (toLetter[ch] || "");
+                  } else {
+                    out += /\d/.test(ch) ? ch : (toDigit[ch] || "");
+                  }
+                }
+                return /^[A-Z]{5}\d{4}[A-Z]$/.test(out) ? out : "";
+              }
+
+              function extractPanSmart(upperText) {
+                // 1. Exact strict match
+                const exact = upperText.match(/\b([A-Z]{5}\d{4}[A-Z])\b/);
+                if (exact) return exact[1];
+
+                // 2. Spaced match (e.g., "ABCDE 1234 F")
+                const spaced = upperText.match(/\b([A-Z]{5})\s+([0-9OILZSBG]{4})\s+([A-Z0-9])\b/);
+                if (spaced) {
+                  const rep = repairPanCandidate(spaced[1] + spaced[2] + spaced[3]);
+                  if (rep) return rep;
+                }
+
+                // 3. Look closely near "PERMANENT ACCOUNT" / "PAN" labels
+                const near = upperText.match(/(?:PERMANENT\s+ACCOUNT(?:\s+NUMBER)?|PAN(?:\s*NO\.?)?)[^\nA-Z0-9]{0,20}([A-Z0-9\s]{10,14})/);
+                if (near) {
+                  const rep = repairPanCandidate(near[1]);
+                  if (rep) return rep;
+                }
+
+                // 4. Fallback: scan every 10-char alphanumeric token and repair lookalikes
+                const tokens = upperText.match(/\b[A-Z0-9]{10}\b/g) || [];
+                for (const tok of tokens) {
+                  // Ignore pure digits or obvious non-PAN words
+                  if (/^\d+$/.test(tok) || /^[A-Z]+$/.test(tok)) continue;
+                  const rep = repairPanCandidate(tok);
+                  if (rep) return rep;
+                }
+                return "";
+              }
+
+              function extractAadhaarSmart(text) {
+                const m = text.match(/\b([2-9]\d{3})\s*[\-\s]?\s*(\d{4})\s*[\-\s]?\s*(\d{4})\b/);
+                if (!m) return "";
+                const joined = `${m[1]} ${m[2]} ${m[3]}`;
+                // Skip VID (16 digits often right below Aadhaar)
+                const idx = text.indexOf(m[0]);
+                const around = text.slice(Math.max(0, idx - 10), idx + m[0].length + 10);
+                if (/VID/i.test(around)) {
+                  const all = [...text.matchAll(/\b([2-9]\d{3})\s*(\d{4})\s*(\d{4})\b/g)];
+                  for (const a of all) {
+                    const ctx = text.slice(Math.max(0, a.index - 8), a.index + a[0].length + 8);
+                    if (!/VID/i.test(ctx)) return `${a[1]} ${a[2]} ${a[3]}`;
+                  }
+                }
+                return joined;
+              }
+
               function parseDocumentText(text) {
                 const clean = text.replace(/\r/g, "");
+                const upper = clean.toUpperCase();
                 const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean);
 
-                // Aadhaar (12 digits, often 4-4-4)
-                let aadhaar = "";
-                const aaMatch = clean.match(/\b([2-9]\d{3})\s*(\d{4})\s*(\d{4})\b/);
-                if (aaMatch) aadhaar = `${aaMatch[1]} ${aaMatch[2]} ${aaMatch[3]}`;
+                const aadhaar = extractAadhaarSmart(clean);
+                const pan = extractPanSmart(upper);
 
-                // PAN
-                let pan = "";
-                const panMatch = clean.match(/\b([A-Z]{5}\d{4}[A-Z])\b/);
-                if (panMatch) pan = panMatch[1];
-
-                // DOB
+                // DOB (supports both Aadhaar "DOB" and PAN "Date of Birth")
                 let dob = "";
-                const dobMatch = clean.match(/(?:DOB|Birth|जन्म[^\d]{0,12})[:\s]*([0-3]\d[\/\-][0-1]\d[\/\-](?:19|20)\d{2})/i)
-                  || clean.match(/\b([0-3]\d[\/\-][0-1]\d[\/\-](?:19|20)\d{2})\b/);
-                if (dobMatch) dob = dobMatch[1].replace(/-/g, "/");
+                const dobMatch = clean.match(/(?:DOB|Date\s*of\s*Birth|Birth|जन्म[^\d]{0,12})[:\s]*([0-3]\d[\/\-\.][0-1]\d[\/\-\.](?:19|20)\d{2})/i)
+                  || clean.match(/\b([0-3]\d[\/\-\.][0-1]\d[\/\-\.](?:19|20)\d{2})\b/);
+                if (dobMatch) dob = dobMatch[1].replace(/[-\.]/g, "/");
 
                 // Gender
                 let gender = "";
@@ -1846,31 +2048,46 @@ jobs:
                 // Email
                 let email = "";
                 const emMatch = clean.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/);
-                if (emMatch) {
-                  const cand = emMatch[0];
-                  if (!/uidai\.gov\.in/i.test(cand)) email = cand;
-                }
+                if (emMatch && !/uidai\.gov\.in/i.test(emMatch[0])) email = emMatch[0];
 
-                // Address (look after "Address:")
+                // Address (Aadhaar back)
                 let address = "";
-                const addrMatch = clean.match(/Address[:\s]+([\s\S]{12,240}?)(?:\b\d{6}\b)/i);
+                const addrMatch = clean.match(/Address[:\s]+([\s\S]{12,260}?)(?:\b\d{6}\b)/i);
                 if (addrMatch) {
                   const pinMatch = clean.slice(addrMatch.index).match(/\b\d{6}\b/);
                   address = (addrMatch[1] + (pinMatch ? " " + pinMatch[0] : "")).replace(/\s+/g, " ").trim();
                 }
 
-                // Name heuristic: line right before DOB line containing 2-4 English words
+                // Name: check PAN card "Name" label first, then line before DOB/Father's Name
                 let name = "";
                 for (let i = 0; i < lines.length; i++) {
-                  if (/DOB|Birth|जन्म/i.test(lines[i])) {
-                    for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
-                      const l = lines[j].replace(/[^A-Za-z\s.]/g, "").trim();
-                      if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(l) && !/government|india|authority|unique|identification/i.test(l)) {
-                        name = l;
+                  if (/^name\b|\bname\s*[:\/]/i.test(lines[i]) && !/father|mother|company|bank/i.test(lines[i])) {
+                    const inline = lines[i].replace(/.*name\s*[:\/]?\s*/i, "").replace(/[^A-Za-z\s.]/g, "").trim();
+                    if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(inline) && !/income|tax|india|govt|permanent/i.test(inline)) {
+                      name = inline;
+                      break;
+                    }
+                    if (i + 1 < lines.length) {
+                      const nxt = lines[i + 1].replace(/[^A-Za-z\s.]/g, "").trim();
+                      if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(nxt) && !/income|tax|father|india|govt|permanent/i.test(nxt)) {
+                        name = nxt;
                         break;
                       }
                     }
-                    break;
+                  }
+                }
+                if (!name) {
+                  for (let i = 0; i < lines.length; i++) {
+                    if (/DOB|Date\s*of\s*Birth|Birth|जन्म/i.test(lines[i])) {
+                      for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
+                        const l = lines[j].replace(/[^A-Za-z\s.]/g, "").trim();
+                        if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(l) && !/government|india|authority|unique|identification|income|tax|department|permanent|account/i.test(l)) {
+                          name = l;
+                          break;
+                        }
+                      }
+                      break;
+                    }
                   }
                 }
 
@@ -1880,32 +2097,72 @@ jobs:
               async function handleScanFiles(fileList) {
                 const files = Array.from(fileList || []);
                 if (!files.length) return;
+                const docType = document.getElementById("scanDocType").value;
                 let fullText = "";
                 try {
                   for (let i = 0; i < files.length; i++) {
                     const f = files[i];
-                    setScanProgress(10, `Processing ${f.name} (${i + 1}/${files.length})...`);
+                    setScanProgress(8, `Preparing ${f.name} (${i + 1}/${files.length})...`);
                     if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) {
-                      fullText += "\n" + await extractTextFromPdf(f, (msg, pct) => setScanProgress(pct, msg));
+                      fullText += "\n" + await extractTextFromPdf(f, (msg, pct) => setScanProgress(pct, msg), docType);
                     } else {
-                      fullText += "\n" + await extractTextFromImage(f, (pr) => {
+                      const img = await loadImageElement(f);
+                      fullText += "\n" + await extractTextFromImageSource(img, (pr) => {
                         setScanProgress(Math.round(pr * 100), `OCR ${f.name}: ${Math.round(pr * 100)}%`);
-                      });
+                      }, docType);
                     }
                   }
                   const parsed = parseDocumentText(fullText);
-                  document.getElementById("exName").value = parsed.name;
-                  document.getElementById("exDob").value = parsed.dob;
-                  document.getElementById("exGender").value = parsed.gender;
-                  document.getElementById("exAadhaar").value = parsed.aadhaar;
-                  document.getElementById("exPan").value = parsed.pan;
-                  document.getElementById("exMobile").value = parsed.mobile;
-                  document.getElementById("exEmail").value = parsed.email;
-                  document.getElementById("exAddress").value = parsed.address;
-                  document.getElementById("rawOcrText").value = fullText.trim();
+
+                  // Non-destructive merge so scanning PAN after Aadhaar keeps both!
+                  const mergeField = (elId, val) => {
+                    const el = document.getElementById(elId);
+                    if (val) el.value = val;
+                  };
+                  mergeField("exName", parsed.name);
+                  mergeField("exDob", parsed.dob);
+                  mergeField("exGender", parsed.gender);
+                  mergeField("exAadhaar", parsed.aadhaar);
+                  mergeField("exPan", parsed.pan);
+                  mergeField("exMobile", parsed.mobile);
+                  mergeField("exEmail", parsed.email);
+                  mergeField("exAddress", parsed.address);
+
+                  const prevRaw = document.getElementById("rawOcrText").value;
+                  document.getElementById("rawOcrText").value = (prevRaw ? prevRaw + "\n\n---\n\n" : "") + fullText.trim();
                   document.getElementById("extractedPreview").classList.add("show");
-                  setScanProgress(100, `Done — processed ${files.length} file(s). Review fields below.`);
-                  showToast("Extraction complete");
+
+                  // Automatically apply & save into the selected agreement right away
+                  const target = document.getElementById("scanTarget").value;
+                  const pfx = target === "tenant" ? "tenant" : "owner";
+                  const autoApplied = [];
+                  const activeAgr = getSelected();
+                  const autoMap = [
+                    ["name", "Name"],
+                    ["dob", "Dob"],
+                    ["gender", "Gender"],
+                    ["aadhaar", "Aadhaar"],
+                    ["pan", "Pan"],
+                    ["mobile", "Mobile"],
+                    ["email", "Email"],
+                    ["address", "Address"]
+                  ];
+                  if (activeAgr) {
+                    autoMap.forEach(([key, suffix]) => {
+                      if (parsed[key]) {
+                        activeAgr[pfx + suffix] = parsed[key];
+                        const formEl = document.getElementById(pfx + suffix);
+                        if (formEl) formEl.value = parsed[key];
+                        autoApplied.push(key === "pan" ? "PAN: " + parsed[key] : suffix);
+                      }
+                    });
+                    if (autoApplied.length) {
+                      saveAgreements();
+                      renderAll();
+                    }
+                  }
+                  setScanProgress(100, autoApplied.length ? `Auto-saved ${autoApplied.join(", ")} to ${target}!` : "Done — low clarity. Try a brighter close-up photo or check Raw Text.");
+                  showToast(parsed.pan ? `Auto-saved PAN: ${parsed.pan}` : (autoApplied.length ? `Auto-saved ${autoApplied.length} ${target} field(s)` : "No clear fields found"));
                 } catch (err) {
                   setScanProgress(-1, "Error: " + (err.message || "Could not process file"));
                   showToast("Could not scan file");
@@ -2020,29 +2277,18 @@ jobs:
           size = 256
           img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
           d = ImageDraw.Draw(img)
-
-          # Deep royal blue rounded square
           d.rounded_rectangle([8, 8, size-8, size-8], radius=52, fill=(29, 78, 216, 255))
-
-          # White document outline
           doc = [(72, 54), (144, 54), (176, 86), (176, 198), (72, 198)]
           d.line(doc + [doc[0]], fill=(255, 255, 255, 255), width=11, joint="curve")
           d.line([(144, 54), (144, 86), (176, 86)], fill=(255, 255, 255, 255), width=9, joint="curve")
-
-          # Document text lines
           d.line([(92, 108), (132, 108)], fill=(255, 255, 255, 255), width=8)
           d.line([(92, 128), (156, 128)], fill=(255, 255, 255, 255), width=8)
           d.line([(92, 148), (140, 148)], fill=(255, 255, 255, 255), width=8)
-
-          # Key icon
           d.ellipse([90, 162, 114, 186], outline=(255, 255, 255, 255), width=8)
           d.line([(114, 174), (150, 174)], fill=(255, 255, 255, 255), width=8)
           d.line([(138, 174), (138, 184)], fill=(255, 255, 255, 255), width=7)
           d.line([(148, 174), (148, 184)], fill=(255, 255, 255, 255), width=7)
-
-          # Green checkmark
           d.line([(152, 178), (170, 196), (206, 152)], fill=(34, 197, 94, 255), width=16, joint="curve")
-
           img.save("app.ico", format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (32, 32), (16, 16)])
           print("Generated app.ico")
           EOF
@@ -2671,6 +2917,14 @@ jobs:
                       </select>
                     </div>
                     <div>
+                      <label for="scanDocType">Document Type</label>
+                      <select id="scanDocType">
+                        <option value="auto">Auto-detect (Aadhaar + PAN)</option>
+                        <option value="pan">PAN Card (Enhanced PAN Mode)</option>
+                        <option value="aadhaar">Aadhaar Card (Front + Back)</option>
+                      </select>
+                    </div>
+                    <div class="span-2">
                       <label for="scanStatusLabel">Extraction Status</label>
                       <input id="scanStatusLabel" readonly value="Ready — select image or PDF files">
                     </div>
@@ -2990,7 +3244,7 @@ jobs:
                       <span>Rent: <strong>₹${Number(a.rent || 0).toLocaleString("en-IN")}</strong>/mo</span>
                       <span>Deposit: <strong>₹${Number(a.deposit || 0).toLocaleString("en-IN")}</strong></span>
                       <span>${esc(a.months || "11")} mo (${esc(a.startDate || "-")} to ${esc(a.endDate || "-")})</span>
-                      ${a.tokenNo ? `<span>Token: <strong>${esc(a.tokenNo)}</strong></span>` : ""}
+                      ${a.ownerPan ? `<span>Owner PAN: <strong>${esc(a.ownerPan)}</strong></span>` : ""}${a.tenantPan ? `<span>Tenant PAN: <strong>${esc(a.tenantPan)}</strong></span>` : ""}${a.tokenNo ? `<span>Token: <strong>${esc(a.tokenNo)}</strong></span>` : ""}
                     </div>
                     <div class="agreement-actions">
                       <button type="button" class="btn-sm btn-primary" data-act="autofill" data-id="${esc(a.id)}">Autofill</button>
@@ -3413,19 +3667,104 @@ jobs:
                 if (label) status.value = label;
               }
 
-              async function extractTextFromImage(source, onProg) {
+              // Image preprocessing: upscale + grayscale + contrast stretch (optionally binary threshold)
+              function loadImageElement(file) {
+                return new Promise((resolve, reject) => {
+                  const url = URL.createObjectURL(file);
+                  const img = new Image();
+                  img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                  img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+                  img.src = url;
+                });
+              }
+
+              function preprocessCanvas(source, mode) {
+                const sw = source.width || source.naturalWidth || 1000;
+                const sh = source.height || source.naturalHeight || 700;
+                const targetW = Math.min(2200, Math.max(1500, sw));
+                const scale = targetW / sw;
+                const w = Math.round(sw * scale);
+                const h = Math.round(sh * scale);
+
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(source, 0, 0, w, h);
+
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const d = imgData.data;
+
+                // Convert to grayscale & find luminance range for contrast stretch
+                const gray = new Uint8Array(w * h);
+                let minL = 255, maxL = 0;
+                for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+                  // Weighted luminance favors dark blue/black PAN text over cyan card background
+                  const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+                  gray[p] = g;
+                  if (g < minL) minL = g;
+                  if (g > maxL) maxL = g;
+                }
+                const range = Math.max(1, maxL - minL);
+                let sum = 0;
+                for (let p = 0; p < gray.length; p++) {
+                  const stretched = Math.min(255, Math.max(0, Math.round(((gray[p] - minL) / range) * 255)));
+                  gray[p] = stretched;
+                  sum += stretched;
+                }
+                const mean = sum / gray.length;
+                const thresh = Math.max(95, Math.min(185, mean * 0.88));
+
+                for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+                  let v = gray[p];
+                  if (mode === "threshold") {
+                    v = v < thresh ? 0 : 255;
+                  } else {
+                    // Strong contrast boost
+                    v = Math.min(255, Math.max(0, Math.round((v - 128) * 1.45 + 128)));
+                  }
+                  d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+                }
+                ctx.putImageData(imgData, 0, 0);
+                return canvas;
+              }
+
+              async function runTesseract(canvas, onProg, whitelist) {
                 if (!window.Tesseract) throw new Error("OCR library not loaded (check internet connection)");
-                const res = await window.Tesseract.recognize(source, "eng", {
+                const opts = {
                   logger: (m) => {
                     if (m.status === "recognizing text" && typeof m.progress === "number" && onProg) {
                       onProg(m.progress);
                     }
                   }
-                });
+                };
+                if (whitelist) {
+                  opts.tessedit_char_whitelist = whitelist;
+                }
+                const res = await window.Tesseract.recognize(canvas, "eng", opts);
                 return (res && res.data && res.data.text) ? res.data.text : "";
               }
 
-              async function extractTextFromPdf(file, onStatus) {
+              async function extractTextFromImageSource(source, onProg, docType) {
+                const cContrast = preprocessCanvas(source, "contrast");
+                const text1 = await runTesseract(cContrast, (p) => onProg(p * 0.55));
+                let combined = text1;
+
+                // Run a second high-contrast threshold pass whenever PAN mode is selected
+                // OR when no valid PAN/Aadhaar was found in pass 1
+                const quick = parseDocumentText(text1);
+                const needsPass2 = docType === "pan" || !quick.pan || (docType !== "pan" && !quick.aadhaar);
+                if (needsPass2) {
+                  const cThresh = preprocessCanvas(source, "threshold");
+                  const text2 = await runTesseract(cThresh, (p) => onProg(0.55 + p * 0.45));
+                  combined += "\n---PASS2---\n" + text2;
+                }
+                return combined;
+              }
+
+              async function extractTextFromPdf(file, onStatus, docType) {
                 if (!window.pdfjsLib) throw new Error("PDF library not loaded (check internet connection)");
                 const buf = await file.arrayBuffer();
                 const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
@@ -3439,43 +3778,101 @@ jobs:
                     const tc = await page.getTextContent();
                     pageText = tc.items.map((it) => it.str).join(" ").trim();
                   } catch (e) {}
-                  // If PDF is scanned (little/no selectable text), render page to canvas and run OCR
                   if (pageText.replace(/\s+/g, "").length < 30) {
                     onStatus(`OCR scanning PDF page ${p}/${maxPages}...`, Math.round(((p - 0.5) / maxPages) * 100));
-                    const vp = page.getViewport({ scale: 2.0 });
+                    const vp = page.getViewport({ scale: 2.5 });
                     const canvas = document.createElement("canvas");
                     canvas.width = vp.width;
                     canvas.height = vp.height;
                     const ctx = canvas.getContext("2d");
                     await page.render({ canvasContext: ctx, viewport: vp }).promise;
-                    pageText = await extractTextFromImage(canvas, (pr) => {
+                    pageText = await extractTextFromImageSource(canvas, (pr) => {
                       onStatus(`OCR page ${p}/${maxPages}: ${Math.round(pr * 100)}%`, Math.round(((p - 1 + pr) / maxPages) * 100));
-                    });
+                    }, docType);
                   }
                   combined += "\n" + pageText;
                 }
                 return combined;
               }
 
+              // Repair common OCR lookalike confusions inside a 10-char PAN candidate
+              function repairPanCandidate(raw) {
+                const s = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+                if (s.length !== 10) return "";
+                const toLetter = { "0": "O", "1": "I", "2": "Z", "5": "S", "6": "G", "8": "B" };
+                const toDigit  = { "O": "0", "Q": "0", "D": "0", "I": "1", "L": "1", "Z": "2", "S": "5", "G": "6", "B": "8" };
+                let out = "";
+                for (let i = 0; i < 10; i++) {
+                  const ch = s[i];
+                  if (i < 5 || i === 9) {
+                    out += /[A-Z]/.test(ch) ? ch : (toLetter[ch] || "");
+                  } else {
+                    out += /\d/.test(ch) ? ch : (toDigit[ch] || "");
+                  }
+                }
+                return /^[A-Z]{5}\d{4}[A-Z]$/.test(out) ? out : "";
+              }
+
+              function extractPanSmart(upperText) {
+                // 1. Exact strict match
+                const exact = upperText.match(/\b([A-Z]{5}\d{4}[A-Z])\b/);
+                if (exact) return exact[1];
+
+                // 2. Spaced match (e.g., "ABCDE 1234 F")
+                const spaced = upperText.match(/\b([A-Z]{5})\s+([0-9OILZSBG]{4})\s+([A-Z0-9])\b/);
+                if (spaced) {
+                  const rep = repairPanCandidate(spaced[1] + spaced[2] + spaced[3]);
+                  if (rep) return rep;
+                }
+
+                // 3. Look closely near "PERMANENT ACCOUNT" / "PAN" labels
+                const near = upperText.match(/(?:PERMANENT\s+ACCOUNT(?:\s+NUMBER)?|PAN(?:\s*NO\.?)?)[^\nA-Z0-9]{0,20}([A-Z0-9\s]{10,14})/);
+                if (near) {
+                  const rep = repairPanCandidate(near[1]);
+                  if (rep) return rep;
+                }
+
+                // 4. Fallback: scan every 10-char alphanumeric token and repair lookalikes
+                const tokens = upperText.match(/\b[A-Z0-9]{10}\b/g) || [];
+                for (const tok of tokens) {
+                  // Ignore pure digits or obvious non-PAN words
+                  if (/^\d+$/.test(tok) || /^[A-Z]+$/.test(tok)) continue;
+                  const rep = repairPanCandidate(tok);
+                  if (rep) return rep;
+                }
+                return "";
+              }
+
+              function extractAadhaarSmart(text) {
+                const m = text.match(/\b([2-9]\d{3})\s*[\-\s]?\s*(\d{4})\s*[\-\s]?\s*(\d{4})\b/);
+                if (!m) return "";
+                const joined = `${m[1]} ${m[2]} ${m[3]}`;
+                // Skip VID (16 digits often right below Aadhaar)
+                const idx = text.indexOf(m[0]);
+                const around = text.slice(Math.max(0, idx - 10), idx + m[0].length + 10);
+                if (/VID/i.test(around)) {
+                  const all = [...text.matchAll(/\b([2-9]\d{3})\s*(\d{4})\s*(\d{4})\b/g)];
+                  for (const a of all) {
+                    const ctx = text.slice(Math.max(0, a.index - 8), a.index + a[0].length + 8);
+                    if (!/VID/i.test(ctx)) return `${a[1]} ${a[2]} ${a[3]}`;
+                  }
+                }
+                return joined;
+              }
+
               function parseDocumentText(text) {
                 const clean = text.replace(/\r/g, "");
+                const upper = clean.toUpperCase();
                 const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean);
 
-                // Aadhaar (12 digits, often 4-4-4)
-                let aadhaar = "";
-                const aaMatch = clean.match(/\b([2-9]\d{3})\s*(\d{4})\s*(\d{4})\b/);
-                if (aaMatch) aadhaar = `${aaMatch[1]} ${aaMatch[2]} ${aaMatch[3]}`;
+                const aadhaar = extractAadhaarSmart(clean);
+                const pan = extractPanSmart(upper);
 
-                // PAN
-                let pan = "";
-                const panMatch = clean.match(/\b([A-Z]{5}\d{4}[A-Z])\b/);
-                if (panMatch) pan = panMatch[1];
-
-                // DOB
+                // DOB (supports both Aadhaar "DOB" and PAN "Date of Birth")
                 let dob = "";
-                const dobMatch = clean.match(/(?:DOB|Birth|जन्म[^\d]{0,12})[:\s]*([0-3]\d[\/\-][0-1]\d[\/\-](?:19|20)\d{2})/i)
-                  || clean.match(/\b([0-3]\d[\/\-][0-1]\d[\/\-](?:19|20)\d{2})\b/);
-                if (dobMatch) dob = dobMatch[1].replace(/-/g, "/");
+                const dobMatch = clean.match(/(?:DOB|Date\s*of\s*Birth|Birth|जन्म[^\d]{0,12})[:\s]*([0-3]\d[\/\-\.][0-1]\d[\/\-\.](?:19|20)\d{2})/i)
+                  || clean.match(/\b([0-3]\d[\/\-\.][0-1]\d[\/\-\.](?:19|20)\d{2})\b/);
+                if (dobMatch) dob = dobMatch[1].replace(/[-\.]/g, "/");
 
                 // Gender
                 let gender = "";
@@ -3490,31 +3887,46 @@ jobs:
                 // Email
                 let email = "";
                 const emMatch = clean.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/);
-                if (emMatch) {
-                  const cand = emMatch[0];
-                  if (!/uidai\.gov\.in/i.test(cand)) email = cand;
-                }
+                if (emMatch && !/uidai\.gov\.in/i.test(emMatch[0])) email = emMatch[0];
 
-                // Address (look after "Address:")
+                // Address (Aadhaar back)
                 let address = "";
-                const addrMatch = clean.match(/Address[:\s]+([\s\S]{12,240}?)(?:\b\d{6}\b)/i);
+                const addrMatch = clean.match(/Address[:\s]+([\s\S]{12,260}?)(?:\b\d{6}\b)/i);
                 if (addrMatch) {
                   const pinMatch = clean.slice(addrMatch.index).match(/\b\d{6}\b/);
                   address = (addrMatch[1] + (pinMatch ? " " + pinMatch[0] : "")).replace(/\s+/g, " ").trim();
                 }
 
-                // Name heuristic: line right before DOB line containing 2-4 English words
+                // Name: check PAN card "Name" label first, then line before DOB/Father's Name
                 let name = "";
                 for (let i = 0; i < lines.length; i++) {
-                  if (/DOB|Birth|जन्म/i.test(lines[i])) {
-                    for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
-                      const l = lines[j].replace(/[^A-Za-z\s.]/g, "").trim();
-                      if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(l) && !/government|india|authority|unique|identification/i.test(l)) {
-                        name = l;
+                  if (/^name\b|\bname\s*[:\/]/i.test(lines[i]) && !/father|mother|company|bank/i.test(lines[i])) {
+                    const inline = lines[i].replace(/.*name\s*[:\/]?\s*/i, "").replace(/[^A-Za-z\s.]/g, "").trim();
+                    if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(inline) && !/income|tax|india|govt|permanent/i.test(inline)) {
+                      name = inline;
+                      break;
+                    }
+                    if (i + 1 < lines.length) {
+                      const nxt = lines[i + 1].replace(/[^A-Za-z\s.]/g, "").trim();
+                      if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(nxt) && !/income|tax|father|india|govt|permanent/i.test(nxt)) {
+                        name = nxt;
                         break;
                       }
                     }
-                    break;
+                  }
+                }
+                if (!name) {
+                  for (let i = 0; i < lines.length; i++) {
+                    if (/DOB|Date\s*of\s*Birth|Birth|जन्म/i.test(lines[i])) {
+                      for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
+                        const l = lines[j].replace(/[^A-Za-z\s.]/g, "").trim();
+                        if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(l) && !/government|india|authority|unique|identification|income|tax|department|permanent|account/i.test(l)) {
+                          name = l;
+                          break;
+                        }
+                      }
+                      break;
+                    }
                   }
                 }
 
@@ -3524,32 +3936,72 @@ jobs:
               async function handleScanFiles(fileList) {
                 const files = Array.from(fileList || []);
                 if (!files.length) return;
+                const docType = document.getElementById("scanDocType").value;
                 let fullText = "";
                 try {
                   for (let i = 0; i < files.length; i++) {
                     const f = files[i];
-                    setScanProgress(10, `Processing ${f.name} (${i + 1}/${files.length})...`);
+                    setScanProgress(8, `Preparing ${f.name} (${i + 1}/${files.length})...`);
                     if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) {
-                      fullText += "\n" + await extractTextFromPdf(f, (msg, pct) => setScanProgress(pct, msg));
+                      fullText += "\n" + await extractTextFromPdf(f, (msg, pct) => setScanProgress(pct, msg), docType);
                     } else {
-                      fullText += "\n" + await extractTextFromImage(f, (pr) => {
+                      const img = await loadImageElement(f);
+                      fullText += "\n" + await extractTextFromImageSource(img, (pr) => {
                         setScanProgress(Math.round(pr * 100), `OCR ${f.name}: ${Math.round(pr * 100)}%`);
-                      });
+                      }, docType);
                     }
                   }
                   const parsed = parseDocumentText(fullText);
-                  document.getElementById("exName").value = parsed.name;
-                  document.getElementById("exDob").value = parsed.dob;
-                  document.getElementById("exGender").value = parsed.gender;
-                  document.getElementById("exAadhaar").value = parsed.aadhaar;
-                  document.getElementById("exPan").value = parsed.pan;
-                  document.getElementById("exMobile").value = parsed.mobile;
-                  document.getElementById("exEmail").value = parsed.email;
-                  document.getElementById("exAddress").value = parsed.address;
-                  document.getElementById("rawOcrText").value = fullText.trim();
+
+                  // Non-destructive merge so scanning PAN after Aadhaar keeps both!
+                  const mergeField = (elId, val) => {
+                    const el = document.getElementById(elId);
+                    if (val) el.value = val;
+                  };
+                  mergeField("exName", parsed.name);
+                  mergeField("exDob", parsed.dob);
+                  mergeField("exGender", parsed.gender);
+                  mergeField("exAadhaar", parsed.aadhaar);
+                  mergeField("exPan", parsed.pan);
+                  mergeField("exMobile", parsed.mobile);
+                  mergeField("exEmail", parsed.email);
+                  mergeField("exAddress", parsed.address);
+
+                  const prevRaw = document.getElementById("rawOcrText").value;
+                  document.getElementById("rawOcrText").value = (prevRaw ? prevRaw + "\n\n---\n\n" : "") + fullText.trim();
                   document.getElementById("extractedPreview").classList.add("show");
-                  setScanProgress(100, `Done — processed ${files.length} file(s). Review fields below.`);
-                  showToast("Extraction complete");
+
+                  // Automatically apply & save into the selected agreement right away
+                  const target = document.getElementById("scanTarget").value;
+                  const pfx = target === "tenant" ? "tenant" : "owner";
+                  const autoApplied = [];
+                  const activeAgr = getSelected();
+                  const autoMap = [
+                    ["name", "Name"],
+                    ["dob", "Dob"],
+                    ["gender", "Gender"],
+                    ["aadhaar", "Aadhaar"],
+                    ["pan", "Pan"],
+                    ["mobile", "Mobile"],
+                    ["email", "Email"],
+                    ["address", "Address"]
+                  ];
+                  if (activeAgr) {
+                    autoMap.forEach(([key, suffix]) => {
+                      if (parsed[key]) {
+                        activeAgr[pfx + suffix] = parsed[key];
+                        const formEl = document.getElementById(pfx + suffix);
+                        if (formEl) formEl.value = parsed[key];
+                        autoApplied.push(key === "pan" ? "PAN: " + parsed[key] : suffix);
+                      }
+                    });
+                    if (autoApplied.length) {
+                      saveAgreements();
+                      renderAll();
+                    }
+                  }
+                  setScanProgress(100, autoApplied.length ? `Auto-saved ${autoApplied.join(", ")} to ${target}!` : "Done — low clarity. Try a brighter close-up photo or check Raw Text.");
+                  showToast(parsed.pan ? `Auto-saved PAN: ${parsed.pan}` : (autoApplied.length ? `Auto-saved ${autoApplied.length} ${target} field(s)` : "No clear fields found"));
                 } catch (err) {
                   setScanProgress(-1, "Error: " + (err.message || "Could not process file"));
                   showToast("Could not scan file");
