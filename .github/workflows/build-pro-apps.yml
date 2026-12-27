@@ -1,0 +1,3645 @@
+name: Build Pro Apps (Android APK + Windows EXE)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.7"
+
+      - name: Generate Android Pro Project
+        run: |
+          mkdir -p app/src/main/java/com/igr/filler app/src/main/res/layout app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26 app/src/main/assets
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "IGRFillerPro"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.igr.filler"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.igr.filler"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 2
+                  versionName = "2.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#1D4ED8"/>
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_foreground.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <!-- Document body -->
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="4.2"
+                  android:strokeLineJoin="round"
+                  android:strokeLineCap="round"
+                  android:pathData="M34,26 L62,26 L74,38 L74,80 C74,82.2 72.2,84 70,84 L34,84 C31.8,84 30,82.2 30,80 L30,30 C30,27.8 31.8,26 34,26 Z"/>
+              <!-- Folded corner -->
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="3.6"
+                  android:strokeLineJoin="round"
+                  android:pathData="M62,26 L62,38 L74,38"/>
+              <!-- Document text lines -->
+              <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:pathData="M39,46 L55,46"/>
+              <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:pathData="M39,55 L65,55"/>
+              <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:pathData="M39,64 L57,64"/>
+              <!-- Key circle + stem -->
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="3.4"
+                  android:strokeLineCap="round"
+                  android:pathData="M43,75 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"/>
+              <path
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="3.4"
+                  android:strokeLineCap="round"
+                  android:pathData="M47,75 L61,75 M56,75 L56,78.5 M60,75 L60,78.5"/>
+              <!-- Green checkmark badge -->
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#22C55E"
+                  android:strokeWidth="6.2"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round"
+                  android:pathData="M64,74 L71,81 L84,65"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:allowBackup="false"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="IGR Filler Pro"
+                  android:theme="@style/Theme.Material3.Light.NoActionBar"
+                  android:usesCleartextTraffic="false">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="#F3F5F8">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:padding="6dp"
+                  android:background="#1D4ED8">
+
+                  <Button
+                      android:id="@+id/btnTabManager"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:text="Manager"
+                      android:textSize="12sp"
+                      android:backgroundTint="#FFFFFF"
+                      android:textColor="#1D4ED8" />
+
+                  <Button
+                      android:id="@+id/btnTabPortal"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:text="IGR Live"
+                      android:textSize="12sp"
+                      android:backgroundTint="#1E40AF"
+                      android:textColor="#FFFFFF" />
+
+                  <Button
+                      android:id="@+id/btnFillPage"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:text="Fill Page"
+                      android:textSize="12sp"
+                      android:backgroundTint="#22C55E"
+                      android:textColor="#FFFFFF" />
+
+                  <Button
+                      android:id="@+id/btnGrabToken"
+                      android:layout_width="0dp"
+                      android:layout_height="40dp"
+                      android:layout_weight="1"
+                      android:text="Token"
+                      android:textSize="12sp"
+                      android:backgroundTint="#0F172A"
+                      android:textColor="#FFFFFF" />
+              </LinearLayout>
+
+              <FrameLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1">
+
+                  <WebView
+                      android:id="@+id/managerWebView"
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent" />
+
+                  <WebView
+                      android:id="@+id/portalWebView"
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent"
+                      android:visibility="gone" />
+              </FrameLayout>
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/igr/filler/MainActivity.kt
+          package com.igr.filler
+
+          import android.annotation.SuppressLint
+          import android.content.ClipData
+          import android.content.ClipboardManager
+          import android.content.Context
+          import android.content.res.ColorStateList
+          import android.graphics.Color
+          import android.net.Uri
+          import android.os.Bundle
+          import android.view.View
+          import android.webkit.JavascriptInterface
+          import android.webkit.ValueCallback
+          import android.webkit.WebChromeClient
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.Button
+          import android.widget.Toast
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AlertDialog
+          import androidx.appcompat.app.AppCompatActivity
+          import org.json.JSONObject
+
+          class MainActivity : AppCompatActivity() {
+
+              private lateinit var managerWebView: WebView
+              private lateinit var portalWebView: WebView
+              private lateinit var btnTabManager: Button
+              private lateinit var btnTabPortal: Button
+
+              private var filePathCallback: ValueCallback<Array<Uri>>? = null
+              private var selectedAgreementJson: String = "{}"
+              private val portalUrl = "https://efilingigr.maharashtra.gov.in/ereg/"
+
+              private val fileChooserLauncher = registerForActivityResult(
+                  ActivityResultContracts.OpenMultipleDocuments()
+              ) { uris ->
+                  filePathCallback?.onReceiveValue(if (uris.isNotEmpty()) uris.toTypedArray() else null)
+                  filePathCallback = null
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  managerWebView = findViewById(R.id.managerWebView)
+                  portalWebView = findViewById(R.id.portalWebView)
+                  btnTabManager = findViewById(R.id.btnTabManager)
+                  btnTabPortal = findViewById(R.id.btnTabPortal)
+
+                  // Pro HTML Manager WebView
+                  managerWebView.settings.javaScriptEnabled = true
+                  managerWebView.settings.domStorageEnabled = true
+                  managerWebView.settings.databaseEnabled = true
+                  managerWebView.settings.allowFileAccess = true
+                  managerWebView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+                  managerWebView.webViewClient = object : WebViewClient() {
+                      override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                          if (url != null && url.contains("efilingigr.maharashtra.gov.in")) {
+                              portalWebView.loadUrl(url)
+                              showPortalTab()
+                              return true
+                          }
+                          return false
+                      }
+                  }
+                  managerWebView.webChromeClient = object : WebChromeClient() {
+                      override fun onShowFileChooser(
+                          webView: WebView?,
+                          callback: ValueCallback<Array<Uri>>?,
+                          params: FileChooserParams?
+                      ): Boolean {
+                          filePathCallback?.onReceiveValue(null)
+                          filePathCallback = callback
+                          fileChooserLauncher.launch(arrayOf("image/*", "application/pdf", "application/json", "*/*"))
+                          return true
+                      }
+                  }
+                  managerWebView.loadUrl("file:///android_asset/index.html")
+
+                  // Live Maharashtra IGR WebView
+                  portalWebView.settings.javaScriptEnabled = true
+                  portalWebView.settings.domStorageEnabled = true
+                  portalWebView.settings.databaseEnabled = true
+                  portalWebView.webViewClient = WebViewClient()
+                  portalWebView.webChromeClient = WebChromeClient()
+                  portalWebView.loadUrl(portalUrl)
+
+                  btnTabManager.setOnClickListener { showManagerTab() }
+                  btnTabPortal.setOnClickListener { showPortalTab() }
+                  findViewById<Button>(R.id.btnFillPage).setOnClickListener {
+                      showPortalTab()
+                      injectAutofill()
+                  }
+                  findViewById<Button>(R.id.btnGrabToken).setOnClickListener {
+                      grabTokenFromPortal()
+                  }
+              }
+
+              inner class AndroidBridge {
+                  @JavascriptInterface
+                  fun syncAgreement(json: String) {
+                      selectedAgreementJson = json
+                  }
+              }
+
+              private fun showManagerTab() {
+                  managerWebView.visibility = View.VISIBLE
+                  portalWebView.visibility = View.GONE
+                  btnTabManager.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FFFFFF"))
+                  btnTabManager.setTextColor(Color.parseColor("#1D4ED8"))
+                  btnTabPortal.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E40AF"))
+                  btnTabPortal.setTextColor(Color.parseColor("#FFFFFF"))
+              }
+
+              private fun showPortalTab() {
+                  managerWebView.visibility = View.GONE
+                  portalWebView.visibility = View.VISIBLE
+                  btnTabPortal.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FFFFFF"))
+                  btnTabPortal.setTextColor(Color.parseColor("#1D4ED8"))
+                  btnTabManager.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E40AF"))
+                  btnTabManager.setTextColor(Color.parseColor("#FFFFFF"))
+              }
+
+              private fun copyToClipboard(label: String, text: String) {
+                  val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                  cm.setPrimaryClip(ClipData.newPlainText(label, text))
+              }
+
+              private fun injectAutofill() {
+                  val obj = try { JSONObject(selectedAgreementJson) } catch (e: Exception) { JSONObject() }
+                  val version = obj.optString("portalVersion", "2.0")
+                  val js = "(function(){const D=$obj;const v='$version';const t=document.body.innerText.toLowerCase();const isT=t.includes('licensee')&&!t.includes('licensor');const P=isT?{name:D.tenantName||'',dob:D.tenantDob||'',addr:D.tenantAddress||'',occ:D.tenantOccupation||'',aadhaar:D.tenantAadhaar||'',pan:D.tenantPan||'',mobile:D.tenantMobile||'',email:D.tenantEmail||''}:{name:D.ownerName||'',dob:D.ownerDob||'',addr:D.ownerAddress||'',occ:D.ownerOccupation||'',aadhaar:D.ownerAadhaar||'',pan:D.ownerPan||'',mobile:D.ownerMobile||'',email:D.ownerEmail||''};const fn=P.name.trim().split(/\s+/);const map=[[/(flat|unit|shop).*no|property.*no/,D.flatNo||''],[/(building|society|apartment|complex)/,D.building||''],[/(location|locality|village|road|taluka)/,D.taluka||''],[/(area|sq\.?\s*ft|built|carpet)/,D.area||''],[/(rent|monthly|license\s*fee|compensation)/,D.rent||''],[/(deposit|security)/,D.deposit||''],[/(period|month|duration)/,D.months||''],[/(start|from|commenc).*date/,D.startDate||''],[/(end|to|expir).*date/,D.endDate||''],[/(aadhaar|uid)/,P.aadhaar],[/(pan)/,P.pan],[/(mobile|phone|contact)/,P.mobile],[/(email|e-mail)/,P.email],[/(occupation|profession)/,P.occ],[/(dob|birth)/,P.dob],[/(first\s*name)/,fn[0]||''],[/(last\s*name|surname)/,fn.slice(1).join(' ')||''],[/(full\s*name|party\s*name|name)/,P.name],[/(address)/,P.addr]];let n=0;document.querySelectorAll('input[type="text"],input[type="tel"],input[type="email"],input:not([type]),textarea').forEach(el=>{if(el.disabled||el.readOnly||el.value)return;const txt=((el.id||'')+' '+(el.name||'')+' '+(el.placeholder||'')+' '+(el.closest('tr,div,td,label')?.innerText||'')).toLowerCase();if(/captcha|password|otp|token/.test(txt))return;for(const [re,val] of map){if(val&&re.test(txt)){el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));n++;break;}}});return n;})();"
+                  portalWebView.evaluateJavascript(js) { res ->
+                      val n = res?.replace(""", "") ?: "0"
+                      Toast.makeText(this, "v$version filled $n field(s) — check dropdowns & CAPTCHA", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              private fun grabTokenFromPortal() {
+                  portalWebView.evaluateJavascript("(function(){const m=document.body.innerText.match(/Token\s*(?:No|Number|#)?[:\s-]*([0-9A-Z-]{6,24})/i);return m?m[1]:'';})();") { raw ->
+                      val token = raw?.replace(""", "")?.trim() ?: ""
+                      if (token.isNotEmpty()) {
+                          val obj = try { JSONObject(selectedAgreementJson) } catch (e: Exception) { JSONObject() }
+                          val pw = obj.optString("tokenPassword", "(not set)")
+                          copyToClipboard("IGR Token", "Token: $token | Password: $pw")
+                          managerWebView.evaluateJavascript("if(window.onTokenCaptured)window.onTokenCaptured('$token');", null)
+                          AlertDialog.Builder(this)
+                              .setTitle("Token Captured & Saved")
+                              .setMessage("Token No: $token
+          Password: $pw
+
+          Saved to Manager & copied to clipboard.")
+                              .setPositiveButton("OK", null)
+                              .show()
+                      } else {
+                          Toast.makeText(this, "No Token Number visible yet. Complete New Entry + CAPTCHA first.", Toast.LENGTH_LONG).show()
+                      }
+                  }
+              }
+
+              @Deprecated("Deprecated in Java")
+              override fun onBackPressed() {
+                  if (portalWebView.visibility == View.VISIBLE && portalWebView.canGoBack()) {
+                      portalWebView.goBack()
+                  } else {
+                      super.onBackPressed()
+                  }
+              }
+          }
+          EOF
+
+          cat << 'HTML_EOF' > app/src/main/assets/index.html
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>IGR Agreement Manager — Leave &amp; Licence</title>
+            <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+            <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+            <style>
+              :root {
+                --bg: #f3f5f8;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --text: #111827;
+                --muted: #5b6472;
+                --border: #dfe4ec;
+                --accent: #1d4ed8;
+                --accent-dark: #1e40af;
+                --accent-soft: #eff6ff;
+                --ok: #15803d;
+                --ok-soft: #ecfdf5;
+                --warn: #b45309;
+                --warn-soft: #fffbeb;
+                --danger: #b91c1c;
+                --danger-soft: #fef2f2;
+                --radius: 12px;
+              }
+              * { box-sizing: border-box; }
+              body {
+                margin: 0;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                line-height: 1.45;
+                -webkit-font-smoothing: antialiased;
+              }
+              .app {
+                max-width: 980px;
+                margin: 0 auto;
+                padding: 14px 14px 48px;
+              }
+              header {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                padding: 16px;
+                margin-bottom: 14px;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+              }
+              .brand h1 {
+                margin: 0;
+                font-size: 1.18rem;
+                letter-spacing: -0.01em;
+              }
+              .brand p {
+                margin: 2px 0 0;
+                font-size: 0.84rem;
+                color: var(--muted);
+              }
+              .header-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+              }
+              .tabs {
+                display: flex;
+                gap: 6px;
+                overflow-x: auto;
+                padding-bottom: 4px;
+                margin-bottom: 14px;
+              }
+              .tab {
+                flex: 1 0 auto;
+                padding: 10px 14px;
+                font-size: 0.88rem;
+                font-weight: 600;
+                border-radius: 10px;
+                border: 1px solid var(--border);
+                background: var(--surface);
+                color: var(--muted);
+                cursor: pointer;
+                white-space: nowrap;
+                transition: all 0.15s ease;
+              }
+              .tab.active {
+                background: var(--accent);
+                color: #fff;
+                border-color: var(--accent);
+              }
+              .panel { display: none; }
+              .panel.active { display: block; }
+              .card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                padding: 16px;
+                margin-bottom: 14px;
+              }
+              .card h2 {
+                margin: 0 0 12px;
+                font-size: 1rem;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+              }
+              .stats {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px;
+                margin-bottom: 14px;
+              }
+              .stat {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+              }
+              .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+              .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+              .toolbar {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 12px;
+              }
+              .toolbar input, .toolbar select {
+                flex: 1 1 180px;
+              }
+              input, select, textarea {
+                width: 100%;
+                padding: 10px 12px;
+                font-size: 0.92rem;
+                font-family: inherit;
+                color: var(--text);
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                outline: none;
+              }
+              input:focus, select:focus, textarea:focus {
+                border-color: var(--accent);
+                background: #fff;
+              }
+              textarea { resize: vertical; min-height: 62px; }
+              label {
+                display: block;
+                font-size: 0.78rem;
+                font-weight: 600;
+                color: var(--muted);
+                margin-bottom: 4px;
+              }
+              .grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+              }
+              .grid-3 {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+              }
+              .span-2 { grid-column: 1 / -1; }
+              button, .btn-link {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                padding: 9px 14px;
+                font-size: 0.87rem;
+                font-weight: 600;
+                font-family: inherit;
+                border-radius: 8px;
+                border: 1px solid var(--border);
+                background: var(--surface);
+                color: var(--text);
+                cursor: pointer;
+                text-decoration: none;
+                transition: all 0.15s ease;
+              }
+              button:hover, .btn-link:hover { background: var(--surface-alt); }
+              .btn-primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+              }
+              .btn-primary:hover { background: var(--accent-dark); }
+              .btn-ok {
+                background: var(--ok);
+                border-color: var(--ok);
+                color: #fff;
+              }
+              .btn-danger {
+                color: var(--danger);
+                border-color: #fecaca;
+                background: var(--danger-soft);
+              }
+              .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+              .agreement-item {
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+                margin-bottom: 10px;
+                background: var(--surface);
+                transition: border-color 0.15s ease;
+              }
+              .agreement-item.selected {
+                border-color: var(--accent);
+                background: var(--accent-soft);
+              }
+              .agreement-top {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 8px;
+              }
+              .agreement-title { font-weight: 700; font-size: 0.96rem; }
+              .agreement-sub { font-size: 0.83rem; color: var(--muted); margin-top: 2px; }
+              .badge {
+                display: inline-block;
+                padding: 3px 8px;
+                border-radius: 999px;
+                font-size: 0.74rem;
+                font-weight: 700;
+              }
+              .badge-draft { background: #eef2f6; color: #374151; }
+              .badge-token { background: var(--accent-soft); color: var(--accent); }
+              .badge-biometric { background: var(--warn-soft); color: var(--warn); }
+              .badge-registered { background: var(--ok-soft); color: var(--ok); }
+              .agreement-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 12px;
+                margin-top: 8px;
+                font-size: 0.82rem;
+                color: var(--muted);
+              }
+              .agreement-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: 10px;
+              }
+              .copy-row {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 8px;
+                align-items: center;
+                padding: 8px 0;
+                border-bottom: 1px solid #eef2f6;
+              }
+              .copy-row:last-child { border-bottom: none; }
+              .copy-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+              .copy-val { font-size: 0.9rem; word-break: break-word; }
+              .code-box {
+                width: 100%;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 0.78rem;
+                background: #0f172a;
+                color: #e2e8f0;
+                border-radius: 8px;
+                padding: 12px;
+                min-height: 110px;
+                border: none;
+              }
+              .fee-summary {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+                margin-top: 12px;
+              }
+              .fee-box {
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+              }
+              .fee-box.total {
+                background: var(--accent-soft);
+                border-color: #bfdbfe;
+              }
+              .fee-box .k { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+              .fee-box .v { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+              .note {
+                font-size: 0.82rem;
+                color: var(--muted);
+                background: var(--warn-soft);
+                border: 1px solid #fde68a;
+                border-radius: 8px;
+                padding: 10px 12px;
+                margin-top: 10px;
+              }
+              .toast {
+                position: fixed;
+                left: 50%;
+                bottom: 20px;
+                transform: translateX(-50%) translateY(20px);
+                background: #111827;
+                color: #fff;
+                padding: 10px 16px;
+                border-radius: 999px;
+                font-size: 0.86rem;
+                font-weight: 600;
+                opacity: 0;
+                pointer-events: none;
+                transition: all 0.2s ease;
+                z-index: 50;
+              }
+              .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+              .modal-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.45);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                z-index: 40;
+              }
+              .modal-backdrop.show { display: flex; }
+              .modal {
+                background: #fff;
+                border-radius: 14px;
+                max-width: 420px;
+                width: 100%;
+                padding: 18px;
+                box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+              }
+              .modal h3 { margin: 0 0 8px; font-size: 1.05rem; }
+              .modal p { margin: 0 0 16px; font-size: 0.9rem; color: var(--muted); }
+              .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+              .empty {
+                text-align: center;
+                padding: 28px 14px;
+                color: var(--muted);
+                font-size: 0.92rem;
+              }
+              .dropzone {
+                border: 2px dashed #cbd5e1;
+                border-radius: 10px;
+                padding: 20px 14px;
+                text-align: center;
+                background: var(--surface-alt);
+                cursor: pointer;
+                transition: border-color 0.15s ease, background 0.15s ease;
+              }
+              .dropzone.dragover {
+                border-color: var(--accent);
+                background: var(--accent-soft);
+              }
+              .dropzone p { margin: 6px 0 0; font-size: 0.84rem; color: var(--muted); }
+              .progress-wrap {
+                margin-top: 10px;
+                height: 8px;
+                background: #e5e7eb;
+                border-radius: 999px;
+                overflow: hidden;
+                display: none;
+              }
+              .progress-wrap.show { display: block; }
+              .progress-bar {
+                height: 100%;
+                width: 0%;
+                background: var(--accent);
+                transition: width 0.2s ease;
+              }
+              .inline-group {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+              }
+              .inline-group input { flex: 1 1 auto; }
+              .extracted-preview {
+                margin-top: 12px;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+                background: var(--surface-alt);
+                display: none;
+              }
+              .extracted-preview.show { display: block; }
+              @media (max-width: 680px) {
+                .stats { grid-template-columns: repeat(2, 1fr); }
+                .grid, .grid-3, .fee-summary { grid-template-columns: 1fr; }
+              }
+            </style>
+          </head>
+          <body>
+            <div class="app">
+              <header>
+                <div class="brand">
+                  <h1>IGR Leave &amp; Licence Manager</h1>
+                  <p>Manage multiple Maharashtra e-registration filings &amp; generate autofill bookmarklets</p>
+                </div>
+                <div class="header-actions">
+                  <a class="btn-link" href="https://efilingigr.maharashtra.gov.in/ereg/" target="_blank" rel="noopener">Open IGR (1.9 / 2.0)</a>
+                  <button id="btnNewAgreement" class="btn-primary" type="button">+ New Agreement</button>
+                </div>
+              </header>
+
+              <div class="stats" id="statsRow"></div>
+
+              <nav class="tabs" role="tablist">
+                <button class="tab active" data-tab="list" type="button">Agreements</button>
+                <button class="tab" data-tab="form" type="button">Edit Details</button>
+                <button class="tab" data-tab="scan" type="button">Scan Docs (PDF/Img)</button>
+                <button class="tab" data-tab="autofill" type="button">Autofill &amp; Copy</button>
+                <button class="tab" data-tab="fees" type="button">Fee Estimator</button>
+                <button class="tab" data-tab="data" type="button">Import / Export</button>
+              </nav>
+
+              <!-- AGREEMENTS LIST -->
+              <section id="panel-list" class="panel active">
+                <div class="card">
+                  <div class="toolbar">
+                    <input id="searchInput" type="search" placeholder="Search owner, tenant, flat, token...">
+                    <select id="statusFilter">
+                      <option value="all">All Statuses</option>
+                      <option value="Draft">Draft</option>
+                      <option value="Token Created">Token Created</option>
+                      <option value="Biometric Pending">Biometric Pending</option>
+                      <option value="Registered">Registered</option>
+                    </select>
+                  </div>
+                  <div id="agreementList"></div>
+                </div>
+              </section>
+
+              <!-- EDIT FORM -->
+              <section id="panel-form" class="panel">
+                <form id="agreementForm">
+                  <div class="card">
+                    <h2>Property, Rent &amp; Tracking <span id="editingBadge" class="badge badge-draft">New</span></h2>
+                    <div class="grid">
+                      <div>
+                        <label for="status">Filing Status</label>
+                        <select id="status">
+                          <option value="Draft">Draft</option>
+                          <option value="Token Created">Token Created</option>
+                          <option value="Biometric Pending">Biometric Pending</option>
+                          <option value="Registered">Registered</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="portalVersion">IGR Portal Version</label>
+                        <select id="portalVersion">
+                          <option value="1.9">Version 1.9 (Legacy e-Filing)</option>
+                          <option value="2.0">Version 2.0 (iSarita 2.0)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="district">District</label>
+                        <input id="district" placeholder="Pune">
+                      </div>
+                      <div>
+                        <label for="taluka">Taluka / Village</label>
+                        <input id="taluka" placeholder="e.g. Haveli / Rahatani">
+                      </div>
+                      <div>
+                        <label for="propertyType">Property Type</label>
+                        <select id="propertyType">
+                          <option value="Flat">Flat</option>
+                          <option value="House">House</option>
+                          <option value="Shop">Shop</option>
+                          <option value="Office">Office</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="flatNo">Flat / Unit No.</label>
+                        <input id="flatNo" placeholder="E-706">
+                      </div>
+                      <div>
+                        <label for="building">Building / Society</label>
+                        <input id="building" placeholder="Vardhaman Heights">
+                      </div>
+                      <div class="span-2">
+                        <label for="propertyAddress">Full Property Address</label>
+                        <textarea id="propertyAddress" placeholder="E-706, Vardhaman Heights, Rahatani, Pune"></textarea>
+                      </div>
+                      <div>
+                        <label for="area">Built-up Area (sq. ft.)</label>
+                        <input id="area" type="number" min="0" placeholder="2000">
+                      </div>
+                      <div>
+                        <label for="areaType">Area Category (for Fee)</label>
+                        <select id="areaType">
+                          <option value="urban">Urban / Municipal (₹1,000)</option>
+                          <option value="rural">Rural (₹500)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="rent">Monthly Rent (₹)</label>
+                        <input id="rent" type="number" min="0" placeholder="20000">
+                      </div>
+                      <div>
+                        <label for="deposit">Refundable Deposit (₹)</label>
+                        <input id="deposit" type="number" min="0" placeholder="40000">
+                      </div>
+                      <div>
+                        <label for="months">Period (Months)</label>
+                        <input id="months" type="number" min="1" max="60" placeholder="11">
+                      </div>
+                      <div>
+                        <label for="nonRefundable">Non-refundable Deposit (₹)</label>
+                        <input id="nonRefundable" type="number" min="0" value="0">
+                      </div>
+                      <div>
+                        <label for="startDate">Start Date (DD/MM/YYYY)</label>
+                        <input id="startDate" placeholder="27/12/2026">
+                      </div>
+                      <div>
+                        <label for="endDate">End Date (DD/MM/YYYY)</label>
+                        <input id="endDate" placeholder="26/11/2027">
+                      </div>
+                      <div>
+                        <label for="tokenNo">IGR Token Number</label>
+                        <input id="tokenNo" placeholder="Issued by IGR after New Entry + CAPTCHA">
+                      </div>
+                      <div>
+                        <label for="tokenPassword">IGR Password</label>
+                        <div class="inline-group">
+                          <input id="tokenPassword" placeholder="Generate or enter password">
+                          <button type="button" id="btnGenPassword" class="btn-sm">Generate</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <h2>Owner (Licensor)</h2>
+                    <div class="grid">
+                      <div><label for="ownerName">Full Name</label><input id="ownerName" required placeholder="Owner full name"></div>
+                      <div><label for="ownerDob">Date of Birth (DD/MM/YYYY)</label><input id="ownerDob" placeholder="07/01/1997"></div>
+                      <div>
+                        <label for="ownerGender">Gender</label>
+                        <select id="ownerGender">
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div><label for="ownerOccupation">Occupation</label><input id="ownerOccupation" placeholder="Service / Business"></div>
+                      <div class="span-2"><label for="ownerAddress">Address</label><textarea id="ownerAddress"></textarea></div>
+                      <div><label for="ownerAadhaar">Aadhaar No. (local only)</label><input id="ownerAadhaar" placeholder="Enter locally"></div>
+                      <div><label for="ownerPan">PAN No.</label><input id="ownerPan" placeholder="ABCDE1234F"></div>
+                      <div><label for="ownerMobile">Mobile No.</label><input id="ownerMobile" type="tel" placeholder="10-digit mobile"></div>
+                      <div><label for="ownerEmail">Email ID</label><input id="ownerEmail" type="email" placeholder="owner@example.com"></div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <h2>Tenant (Licensee)</h2>
+                    <div class="grid">
+                      <div><label for="tenantName">Full Name</label><input id="tenantName" required placeholder="Tenant full name"></div>
+                      <div><label for="tenantDob">Date of Birth (DD/MM/YYYY)</label><input id="tenantDob" placeholder="11/06/1994"></div>
+                      <div>
+                        <label for="tenantGender">Gender</label>
+                        <select id="tenantGender">
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div><label for="tenantOccupation">Occupation</label><input id="tenantOccupation" placeholder="Service / Business"></div>
+                      <div class="span-2"><label for="tenantAddress">Address</label><textarea id="tenantAddress"></textarea></div>
+                      <div><label for="tenantAadhaar">Aadhaar No. (local only)</label><input id="tenantAadhaar" placeholder="Enter locally"></div>
+                      <div><label for="tenantPan">PAN No.</label><input id="tenantPan" placeholder="ABCDE1234F"></div>
+                      <div><label for="tenantMobile">Mobile No.</label><input id="tenantMobile" type="tel" placeholder="10-digit mobile"></div>
+                      <div><label for="tenantEmail">Email ID</label><input id="tenantEmail" type="email" placeholder="tenant@example.com"></div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+                      <button type="submit" class="btn-primary">Save Agreement</button>
+                      <button type="button" id="btnGoAutofill">Go to Autofill</button>
+                      <button type="button" id="btnDeleteCurrent" class="btn-danger">Delete</button>
+                    </div>
+                  </div>
+                </form>
+              </section>
+
+              <!-- SCAN DOCS (PDF / IMAGE OCR) -->
+              <section id="panel-scan" class="panel">
+                <div class="card">
+                  <h2>Extract Data from Images &amp; PDFs</h2>
+                  <p style="margin:0 0 12px;font-size:0.86rem;color:var(--muted);">
+                    Upload Aadhaar/PAN card photos or PDFs (front &amp; back together). Extraction runs in your browser using OCR and PDF text reading, then fills the selected party's fields in <strong>Edit Details</strong>.
+                  </p>
+                  <div class="grid" style="margin-bottom:12px;">
+                    <div>
+                      <label for="scanTarget">Apply extracted data to</label>
+                      <select id="scanTarget">
+                        <option value="owner">Owner (Licensor)</option>
+                        <option value="tenant">Tenant (Licensee)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="scanStatusLabel">Extraction Status</label>
+                      <input id="scanStatusLabel" readonly value="Ready — select image or PDF files">
+                    </div>
+                  </div>
+                  <div id="dropzone" class="dropzone" role="button" tabindex="0">
+                    <strong>Tap to choose Images or PDFs</strong>
+                    <p>Supports JPG, PNG, WebP, and PDF (up to 4 pages per PDF). Runs locally in your browser.</p>
+                    <input id="scanFileInput" type="file" accept="image/*,.pdf,application/pdf" multiple style="display:none;">
+                  </div>
+                  <div id="scanProgressWrap" class="progress-wrap"><div id="scanProgressBar" class="progress-bar"></div></div>
+
+                  <div id="extractedPreview" class="extracted-preview">
+                    <h3 style="margin:0 0 10px;font-size:0.95rem;">Detected Fields (verify before applying)</h3>
+                    <div class="grid">
+                      <div><label for="exName">Full Name</label><input id="exName" placeholder="Not detected"></div>
+                      <div><label for="exDob">DOB (DD/MM/YYYY)</label><input id="exDob" placeholder="Not detected"></div>
+                      <div>
+                        <label for="exGender">Gender</label>
+                        <select id="exGender">
+                          <option value="">(Unchanged)</option>
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div><label for="exAadhaar">Aadhaar No.</label><input id="exAadhaar" placeholder="Not detected"></div>
+                      <div><label for="exPan">PAN No.</label><input id="exPan" placeholder="Not detected"></div>
+                      <div><label for="exMobile">Mobile No.</label><input id="exMobile" placeholder="Not detected"></div>
+                      <div><label for="exEmail">Email ID</label><input id="exEmail" placeholder="Not detected"></div>
+                      <div class="span-2"><label for="exAddress">Address</label><textarea id="exAddress" placeholder="Not detected"></textarea></div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+                      <button type="button" id="btnApplyExtracted" class="btn-primary">Fill into Agreement &amp; Open Form</button>
+                      <button type="button" id="btnClearExtracted">Clear</button>
+                    </div>
+                    <div style="margin-top:12px;">
+                      <label for="rawOcrText">Raw Extracted Text (reference)</label>
+                      <textarea id="rawOcrText" style="min-height:90px;font-size:0.78rem;font-family:ui-monospace,monospace;" readonly></textarea>
+                    </div>
+                  </div>
+
+                  <div class="note">
+                    <strong>About Token Number &amp; Password:</strong> This app can generate and store a strong <strong>Password</strong> for each agreement (see <em>Edit Details</em>), but only the live Maharashtra IGR server (<code>efilingigr.maharashtra.gov.in/ereg/</code>) can issue an official <strong>Token Number</strong> after you complete New Entry and CAPTCHA.
+                  </div>
+                </div>
+              </section>
+
+              <!-- AUTOFILL & COPY -->
+              <section id="panel-autofill" class="panel">
+                <div class="card">
+                  <h2>
+                    <span>Reusable Bookmarklet (Chrome on Phone / PC)</span>
+                    <span id="activeAgreementLabel" class="badge badge-token">None selected</span>
+                  </h2>
+                  <p style="margin:0 0 10px;font-size:0.86rem;color:var(--muted);">
+                    Select any agreement from the list, tap <strong>Copy Bookmarklet</strong>, and update your Chrome bookmark URL (named <strong>IGR Fill</strong>). On <code>efilingigr.maharashtra.gov.in/ereg/</code>, tap the address bar, type <strong>IGR Fill</strong>, and run it. Passwords, CAPTCHAs, OTPs, and submit buttons are always skipped.
+                  </p>
+                  <div class="toolbar" style="margin-bottom:8px;">
+                    <select id="bmVersion">
+                      <option value="1.9">Portal Version 1.9</option>
+                      <option value="2.0">Portal Version 2.0 (iSarita 2.0)</option>
+                    </select>
+                    <select id="bmRole">
+                      <option value="auto">Auto-detect page (Property / Owner / Tenant)</option>
+                      <option value="owner">Force Owner (Licensor) fields</option>
+                      <option value="tenant">Force Tenant (Licensee) fields</option>
+                    </select>
+                    <button id="btnCopyBookmarklet" class="btn-primary" type="button">Copy Bookmarklet</button>
+                  </div>
+                  <div id="bmVersionHint" style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;"></div>
+                  <textarea id="bookmarkletBox" class="code-box" readonly></textarea>
+                  <div class="note">
+                    All details stay inside your device's browser storage. For sensitive fields (Aadhaar/PAN), fill them in locally before generating the bookmarklet—or leave them blank to type directly on the IGR site.
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h2>Tap-to-Copy Field List</h2>
+                  <div id="copyList"></div>
+                </div>
+              </section>
+
+              <!-- FEE ESTIMATOR -->
+              <section id="panel-fees" class="panel">
+                <div class="card">
+                  <h2>Maharashtra Stamp Duty &amp; Registration Fee Estimator</h2>
+                  <p style="margin:0 0 12px;font-size:0.86rem;color:var(--muted);">
+                    Calculates based on the selected agreement (or adjust numbers below): base = total rent + non-refundable deposit + 10% per year of refundable deposit; stamp duty = 0.25% of base; registration = ₹1,000 urban / ₹500 rural.
+                  </p>
+                  <div class="grid-3">
+                    <div><label for="calcRent">Monthly Rent (₹)</label><input id="calcRent" type="number" min="0"></div>
+                    <div><label for="calcDeposit">Refundable Deposit (₹)</label><input id="calcDeposit" type="number" min="0"></div>
+                    <div><label for="calcMonths">Period (Months)</label><input id="calcMonths" type="number" min="1" max="60"></div>
+                    <div><label for="calcNonRef">Non-refundable Deposit (₹)</label><input id="calcNonRef" type="number" min="0" value="0"></div>
+                    <div>
+                      <label for="calcAreaType">Area Category</label>
+                      <select id="calcAreaType">
+                        <option value="urban">Urban / Municipal (₹1,000)</option>
+                        <option value="rural">Rural (₹500)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="calcDhc">Document Handling Charge</label>
+                      <select id="calcDhc">
+                        <option value="300">Include DHC (₹300)</option>
+                        <option value="0">Exclude DHC (₹0)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="fee-summary" id="feeSummary"></div>
+                  <div class="note">
+                    This is an estimate only. Always verify the exact payable amount using the official IGR calculator and GRAS portal before paying.
+                  </div>
+                </div>
+              </section>
+
+              <!-- IMPORT / EXPORT -->
+              <section id="panel-data" class="panel">
+                <div class="card">
+                  <h2>Backup &amp; Bulk Import</h2>
+                  <p style="margin:0 0 12px;font-size:0.86rem;color:var(--muted);">
+                    Export all saved agreements as JSON (for backup/transfer) or CSV (for Google Sheets / Excel), or import a previously exported JSON file.
+                  </p>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                    <button id="btnExportJson" class="btn-primary" type="button">Export JSON Backup</button>
+                    <button id="btnExportCsv" type="button">Export CSV</button>
+                    <button id="btnLoadFile" type="button">Import JSON File</button>
+                    <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;">
+                  </div>
+                  <label for="jsonPasteBox">Or paste JSON backup here to import</label>
+                  <textarea id="jsonPasteBox" class="code-box" style="background:#f8fafc;color:#111827;border:1px solid var(--border);margin-bottom:8px;" placeholder='[{"ownerName":"...","tenantName":"..."}]'></textarea>
+                  <button id="btnImportPaste" type="button">Import Pasted JSON</button>
+                </div>
+              </section>
+            </div>
+
+            <!-- Confirmation Modal -->
+            <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+              <div class="modal">
+                <h3 id="modalTitle">Confirm Action</h3>
+                <p id="modalMessage">Are you sure?</p>
+                <div class="modal-actions">
+                  <button id="modalCancel" type="button">Cancel</button>
+                  <button id="modalConfirm" class="btn-danger" type="button">Delete</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="toast" class="toast"></div>
+
+            <script>
+              const STORAGE_KEY = "igr_agreements_v1";
+
+              const DEFAULT_AGREEMENTS = [
+                {
+                  id: "agr-seed-1",
+                  status: "Draft",
+                  portalVersion: "2.0",
+                  district: "Pune",
+                  taluka: "Rahatani",
+                  propertyType: "Flat",
+                  flatNo: "E-706",
+                  building: "Vardhaman Heights",
+                  propertyAddress: "E-706, Vardhaman Heights, Rahatani, Pune",
+                  area: "2000",
+                  areaType: "urban",
+                  rent: "20000",
+                  deposit: "40000",
+                  nonRefundable: "0",
+                  months: "11",
+                  startDate: "27/12/2026",
+                  endDate: "26/11/2027",
+                  tokenNo: "",
+                  tokenPassword: "",
+                  ownerName: "Samiksha Kumari",
+                  ownerDob: "07/01/1997",
+                  ownerGender: "Female",
+                  ownerOccupation: "",
+                  ownerAddress: "D/O Sheo Kumar Ray, Q No. 1C/08, Staff Colony, Vill- Sayal, Urimari, Hazaribagh, Jharkhand - 829125",
+                  ownerAadhaar: "",
+                  ownerPan: "",
+                  ownerMobile: "",
+                  ownerEmail: "",
+                  tenantName: "Haribhushan Singh",
+                  tenantDob: "11/06/1994",
+                  tenantGender: "Male",
+                  tenantOccupation: "",
+                  tenantAddress: "S/O Mangal, H.N. M-106, S.E.C.L. Korba, Pump House Korba, Ward 10, Korba, Chhattisgarh - 495677",
+                  tenantAadhaar: "",
+                  tenantPan: "",
+                  tenantMobile: "",
+                  tenantEmail: ""
+                }
+              ];
+
+              let agreements = loadAgreements();
+              let selectedId = agreements[0] ? agreements[0].id : null;
+              let pendingModalAction = null;
+
+              function loadAgreements() {
+                try {
+                  const raw = localStorage.getItem(STORAGE_KEY);
+                  if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length) return parsed;
+                  }
+                } catch (e) {}
+                return JSON.parse(JSON.stringify(DEFAULT_AGREEMENTS));
+              }
+
+              function saveAgreements() {
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(agreements));
+                } catch (e) {}
+              }
+
+              function showToast(msg) {
+                const t = document.getElementById("toast");
+                t.textContent = msg;
+                t.classList.add("show");
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+              }
+
+              function copyText(text, label) {
+                if (!text) {
+                  showToast("Nothing to copy yet");
+                  return;
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(text).then(() => showToast(label || "Copied!")).catch(() => fallbackCopy(text, label));
+                } else {
+                  fallbackCopy(text, label);
+                }
+              }
+
+              function fallbackCopy(text, label) {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                  document.execCommand("copy");
+                  showToast(label || "Copied!");
+                } catch (e) {
+                  showToast("Copy failed — select manually");
+                }
+                document.body.removeChild(ta);
+              }
+
+              function esc(str) {
+                return String(str == null ? "" : str)
+                  .replace(/&/g, "&amp;")
+                  .replace(/</g, "&lt;")
+                  .replace(/>/g, "&gt;")
+                  .replace(/"/g, "&quot;");
+              }
+
+              function getSelected() {
+                return agreements.find((a) => a.id === selectedId) || null;
+              }
+
+              function badgeClass(status) {
+                if (status === "Token Created") return "badge-token";
+                if (status === "Biometric Pending") return "badge-biometric";
+                if (status === "Registered") return "badge-registered";
+                return "badge-draft";
+              }
+
+              function switchTab(name) {
+                document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+                document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
+                if (name === "autofill") { const cur = getSelected(); if (cur && cur.portalVersion) document.getElementById("bmVersion").value = cur.portalVersion; renderAutofill(); }
+                if (name === "fees") syncFeeInputs();
+              }
+
+              function renderStats() {
+                const counts = { total: agreements.length, draft: 0, pending: 0, done: 0 };
+                agreements.forEach((a) => {
+                  if (a.status === "Registered") counts.done++;
+                  else if (a.status === "Draft") counts.draft++;
+                  else counts.pending++;
+                });
+                document.getElementById("statsRow").innerHTML = `
+                  <div class="stat"><div class="stat-label">Total</div><div class="stat-value">${counts.total}</div></div>
+                  <div class="stat"><div class="stat-label">Drafts</div><div class="stat-value">${counts.draft}</div></div>
+                  <div class="stat"><div class="stat-label">In Progress</div><div class="stat-value">${counts.pending}</div></div>
+                  <div class="stat"><div class="stat-label">Registered</div><div class="stat-value">${counts.done}</div></div>
+                `;
+              }
+
+              function renderList() {
+                const q = document.getElementById("searchInput").value.trim().toLowerCase();
+                const sf = document.getElementById("statusFilter").value;
+                const filtered = agreements.filter((a) => {
+                  const matchStatus = sf === "all" || a.status === sf;
+                  const hay = `${a.ownerName} ${a.tenantName} ${a.flatNo} ${a.building} ${a.propertyAddress} ${a.tokenNo}`.toLowerCase();
+                  return matchStatus && (!q || hay.includes(q));
+                });
+                const container = document.getElementById("agreementList");
+                if (!filtered.length) {
+                  container.innerHTML = `<div class="empty">No matching agreements. Click <strong>+ New Agreement</strong> to add one.</div>`;
+                  return;
+                }
+                container.innerHTML = filtered.map((a) => `
+                  <div class="agreement-item ${a.id === selectedId ? "selected" : ""}" data-id="${esc(a.id)}">
+                    <div class="agreement-top">
+                      <div>
+                        <div class="agreement-title">${esc(a.ownerName || "Unnamed Owner")} &rarr; ${esc(a.tenantName || "Unnamed Tenant")}</div>
+                        <div class="agreement-sub">${esc(a.propertyAddress || [a.flatNo, a.building, a.district].filter(Boolean).join(", "))}</div>
+                      </div>
+                      <div style="display:flex;gap:6px;align-items:center;"><span class="badge badge-token">v${esc(a.portalVersion || "1.9")}</span><span class="badge ${badgeClass(a.status)}">${esc(a.status || "Draft")}</span></div>
+                    </div>
+                    <div class="agreement-meta">
+                      <span>Rent: <strong>₹${Number(a.rent || 0).toLocaleString("en-IN")}</strong>/mo</span>
+                      <span>Deposit: <strong>₹${Number(a.deposit || 0).toLocaleString("en-IN")}</strong></span>
+                      <span>${esc(a.months || "11")} mo (${esc(a.startDate || "-")} to ${esc(a.endDate || "-")})</span>
+                      ${a.tokenNo ? `<span>Token: <strong>${esc(a.tokenNo)}</strong></span>` : ""}
+                    </div>
+                    <div class="agreement-actions">
+                      <button type="button" class="btn-sm btn-primary" data-act="autofill" data-id="${esc(a.id)}">Autofill</button>
+                      <button type="button" class="btn-sm" data-act="edit" data-id="${esc(a.id)}">Edit</button>
+                      <button type="button" class="btn-sm" data-act="duplicate" data-id="${esc(a.id)}">Duplicate</button>
+                      <button type="button" class="btn-sm btn-danger" data-act="delete" data-id="${esc(a.id)}">Delete</button>
+                    </div>
+                  </div>
+                `).join("");
+              }
+
+              const FORM_FIELDS = [
+                "status", "portalVersion", "district", "taluka", "propertyType", "flatNo", "building", "propertyAddress",
+                "area", "areaType", "rent", "deposit", "nonRefundable", "months", "startDate", "endDate",
+                "tokenNo", "tokenPassword",
+                "ownerName", "ownerDob", "ownerGender", "ownerOccupation", "ownerAddress", "ownerAadhaar", "ownerPan", "ownerMobile", "ownerEmail",
+                "tenantName", "tenantDob", "tenantGender", "tenantOccupation", "tenantAddress", "tenantAadhaar", "tenantPan", "tenantMobile", "tenantEmail"
+              ];
+
+              function populateForm(a) {
+                const badge = document.getElementById("editingBadge");
+                if (!a) {
+                  badge.textContent = "New";
+                  badge.className = "badge badge-draft";
+                  FORM_FIELDS.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el.tagName === "SELECT") el.selectedIndex = 0;
+                    else el.value = id === "nonRefundable" ? "0" : (id === "months" ? "11" : "");
+                  });
+                  return;
+                }
+                badge.textContent = a.status || "Draft";
+                badge.className = "badge " + badgeClass(a.status);
+                FORM_FIELDS.forEach((id) => {
+                  const el = document.getElementById(id);
+                  if (el) el.value = a[id] != null ? a[id] : "";
+                });
+              }
+
+              function readForm() {
+                const obj = {};
+                FORM_FIELDS.forEach((id) => {
+                  const el = document.getElementById(id);
+                  obj[id] = el ? el.value.trim() : "";
+                });
+                return obj;
+              }
+
+              function buildBookmarklet(a, role, version) {
+                const payload = {
+                  version,
+                  role,
+                  prop: {
+                    district: a.district || "",
+                    taluka: a.taluka || "",
+                    flat: a.flatNo || "",
+                    bldg: a.building || "",
+                    addr: a.propertyAddress || "",
+                    area: a.area || "",
+                    rent: a.rent || "",
+                    dep: a.deposit || "",
+                    months: a.months || "",
+                    start: a.startDate || "",
+                    end: a.endDate || ""
+                  },
+                  owner: {
+                    name: a.ownerName || "",
+                    dob: a.ownerDob || "",
+                    addr: a.ownerAddress || "",
+                    occ: a.ownerOccupation || "",
+                    aadhaar: a.ownerAadhaar || "",
+                    pan: a.ownerPan || "",
+                    mobile: a.ownerMobile || "",
+                    email: a.ownerEmail || ""
+                  },
+                  tenant: {
+                    name: a.tenantName || "",
+                    dob: a.tenantDob || "",
+                    addr: a.tenantAddress || "",
+                    occ: a.tenantOccupation || "",
+                    aadhaar: a.tenantAadhaar || "",
+                    pan: a.tenantPan || "",
+                    mobile: a.tenantMobile || "",
+                    email: a.tenantEmail || ""
+                  }
+                };
+                const code = `(function(){const D=${JSON.stringify(payload)};const t=document.body.innerText.toLowerCase();const useTenant=D.role==="tenant"||(D.role==="auto"&&t.includes("licensee")&&!t.includes("licensor"));const P=useTenant?D.tenant:D.owner;const fullName=(P.name||"").trim().split(/\s+/);const firstName=fullName[0]||"";const lastName=fullName.slice(1).join(" ")||"";const map=D.version==="2.0"?[[/(flat|unit|shop).*no|property.*no/,D.prop.flat],[/(building|society|apartment|complex)/,D.prop.bldg],[/(location|locality|village|road|taluka)/,D.prop.taluka],[/(area|sq\.?\s*ft|built|carpet)/,D.prop.area],[/(rent|monthly|license\s*fee|compensation)/,D.prop.rent],[/(deposit|security)/,D.prop.dep],[/(period|month|duration)/,D.prop.months],[/(start|from|commenc).*date/,D.prop.start],[/(end|to|expir).*date/,D.prop.end],[/(aadhaar|uid)/,P.aadhaar],[/(pan)/,P.pan],[/(mobile|phone|contact)/,P.mobile],[/(email|e-mail)/,P.email],[/(occupation|profession)/,P.occ],[/(dob|birth)/,P.dob],[/(first\s*name)/,firstName],[/(last\s*name|surname)/,lastName],[/(full\s*name|party\s*name|name)/,P.name],[/(address)/,P.addr]]:[[/(flat|unit|shop).*no/,D.prop.flat],[/(building|society|apartment)/,D.prop.bldg],[/(location|locality|village|road)/,D.prop.taluka],[/(area|sq\.?\s*ft|built)/,D.prop.area],[/(rent|monthly|license fee)/,D.prop.rent],[/(deposit)/,D.prop.dep],[/(period|month)/,D.prop.months],[/(start|from).*date/,D.prop.start],[/(end|to).*date/,D.prop.end],[/(aadhaar|uid)/,P.aadhaar],[/(pan)/,P.pan],[/(mobile|phone|contact)/,P.mobile],[/(email|e-mail)/,P.email],[/(occupation|profession)/,P.occ],[/(dob|birth)/,P.dob],[/(name)/,P.name],[/(address)/,P.addr]];let n=0;document.querySelectorAll('input[type="text"],input[type="tel"],input[type="email"],input:not([type]),textarea').forEach(el=>{if(el.disabled||el.readOnly||el.value)return;const txt=((el.id||"")+" "+(el.name||"")+" "+(el.placeholder||"")+" "+(el.closest("tr,div,td,label")?.innerText||"")).toLowerCase();if(/captcha|password|otp|token/.test(txt))return;for(const [re,val] of map){if(val&&re.test(txt)){el.value=val;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));n++;break;}}});console.log("IGR "+D.version+" Fill filled "+n+" field(s)");})();`;
+                return "javascript:" + code;
+              }
+
+              function renderAutofill() {
+                const a = getSelected();
+                const label = document.getElementById("activeAgreementLabel");
+                const box = document.getElementById("bookmarkletBox");
+                const list = document.getElementById("copyList");
+                if (!a) {
+                  label.textContent = "None selected";
+                  box.value = "";
+                  list.innerHTML = `<div class="empty">Select or create an agreement first.</div>`;
+                  return;
+                }
+                label.textContent = `${a.ownerName || "Owner"} -> ${a.tenantName || "Tenant"}`;
+                const role = document.getElementById("bmRole").value;
+                const version = document.getElementById("bmVersion").value;
+                document.getElementById("bmVersionHint").textContent = version === "2.0"
+                  ? "Mode: Leave & License 2.0 (iSarita 2.0) — also matches compensation, duration, first/last name, and carpet/built-up labels."
+                  : "Mode: Leave & License 1.9 (legacy MainForm.aspx) — classic e-filing labels.";
+                box.value = buildBookmarklet(a, role, version);
+
+                const pairs = [
+                  ["District", a.district],
+                  ["Taluka / Village", a.taluka],
+                  ["Property Address", a.propertyAddress],
+                  ["Area (sq. ft.)", a.area],
+                  ["Monthly Rent", a.rent],
+                  ["Deposit", a.deposit],
+                  ["Period (Months)", a.months],
+                  ["Start Date", a.startDate],
+                  ["End Date", a.endDate],
+                  ["Owner Name", a.ownerName],
+                  ["Owner DOB", a.ownerDob],
+                  ["Owner Address", a.ownerAddress],
+                  ["Owner Aadhaar", a.ownerAadhaar],
+                  ["Owner PAN", a.ownerPan],
+                  ["Owner Mobile", a.ownerMobile],
+                  ["Owner Email", a.ownerEmail],
+                  ["Tenant Name", a.tenantName],
+                  ["Tenant DOB", a.tenantDob],
+                  ["Tenant Address", a.tenantAddress],
+                  ["Tenant Aadhaar", a.tenantAadhaar],
+                  ["Tenant PAN", a.tenantPan],
+                  ["Tenant Mobile", a.tenantMobile],
+                  ["Tenant Email", a.tenantEmail],
+                  ["IGR Token No.", a.tokenNo],
+                  ["IGR Password", a.tokenPassword]
+                ];
+                list.innerHTML = pairs.map(([k, v], idx) => `
+                  <div class="copy-row">
+                    <div>
+                      <div class="copy-label">${esc(k)}</div>
+                      <div class="copy-val">${v ? esc(v) : '<span style="color:#9ca3af;">(empty)</span>'}</div>
+                    </div>
+                    <button type="button" class="btn-sm" data-copy-idx="${idx}" ${v ? "" : "disabled"}>Copy</button>
+                  </div>
+                `).join("");
+                list.querySelectorAll("[data-copy-idx]").forEach((btn) => {
+                  btn.addEventListener("click", () => {
+                    const item = pairs[Number(btn.dataset.copyIdx)];
+                    copyText(item[1], `Copied ${item[0]}`);
+                  });
+                });
+              }
+
+              function syncFeeInputs() {
+                const a = getSelected();
+                if (a) {
+                  document.getElementById("calcRent").value = a.rent || 0;
+                  document.getElementById("calcDeposit").value = a.deposit || 0;
+                  document.getElementById("calcMonths").value = a.months || 11;
+                  document.getElementById("calcNonRef").value = a.nonRefundable || 0;
+                  document.getElementById("calcAreaType").value = a.areaType || "urban";
+                }
+                renderFees();
+              }
+
+              function renderFees() {
+                const rent = Math.max(0, Number(document.getElementById("calcRent").value) || 0);
+                const dep = Math.max(0, Number(document.getElementById("calcDeposit").value) || 0);
+                const months = Math.max(1, Number(document.getElementById("calcMonths").value) || 1);
+                const nonRef = Math.max(0, Number(document.getElementById("calcNonRef").value) || 0);
+                const areaType = document.getElementById("calcAreaType").value;
+
+                const totalRent = rent * months;
+                const years = months / 12;
+                const depContribution = dep * 0.10 * years;
+                const base = totalRent + nonRef + depContribution;
+                const stampDuty = Math.round(base * 0.0025);
+                const regFee = areaType === "rural" ? 500 : 1000;
+                const dhc = Math.max(0, Number(document.getElementById("calcDhc").value) || 0);
+                const total = stampDuty + regFee + dhc;
+
+                document.getElementById("feeSummary").innerHTML = `
+                  <div class="fee-box"><div class="k">Taxable Base</div><div class="v">₹${Math.round(base).toLocaleString("en-IN")}</div></div>
+                  <div class="fee-box"><div class="k">Stamp Duty (0.25%)</div><div class="v">₹${stampDuty.toLocaleString("en-IN")}</div></div>
+                  <div class="fee-box total"><div class="k">Est. Total (₹${regFee.toLocaleString("en-IN")} reg.${dhc ? " + ₹" + dhc + " DHC" : ""})</div><div class="v">₹${total.toLocaleString("en-IN")}</div></div>
+                `;
+              }
+
+              function openConfirmModal(title, message, onConfirm) {
+                document.getElementById("modalTitle").textContent = title;
+                document.getElementById("modalMessage").textContent = message;
+                pendingModalAction = onConfirm;
+                document.getElementById("confirmModal").classList.add("show");
+              }
+
+              function closeConfirmModal() {
+                pendingModalAction = null;
+                document.getElementById("confirmModal").classList.remove("show");
+              }
+
+              function downloadFile(filename, content, mime) {
+                const blob = new Blob([content], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+              }
+
+              function importJsonString(raw) {
+                try {
+                  const parsed = JSON.parse(raw);
+                  if (!Array.isArray(parsed)) throw new Error("JSON must be an array");
+                  const added = parsed.map((item, idx) => Object.assign({}, DEFAULT_AGREEMENTS[0], item, {
+                    id: item.id || ("agr-" + Date.now() + "-" + idx)
+                  }));
+                  agreements = added.concat(agreements);
+                  selectedId = agreements[0].id;
+                  saveAgreements();
+                  renderAll();
+                  switchTab("list");
+                  showToast(`Imported ${added.length} agreement(s)`);
+                } catch (e) {
+                  showToast("Invalid JSON format");
+                }
+              }
+
+              function renderAll() {
+                renderStats();
+                renderList();
+                populateForm(getSelected());
+                renderAutofill();
+                syncFeeInputs();
+              }
+
+              // Event bindings
+              document.querySelectorAll(".tab").forEach((btn) => {
+                btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+              });
+              document.getElementById("searchInput").addEventListener("input", renderList);
+              document.getElementById("statusFilter").addEventListener("change", renderList);
+              document.getElementById("bmRole").addEventListener("change", renderAutofill);
+              document.getElementById("bmVersion").addEventListener("change", renderAutofill);
+
+              document.getElementById("btnNewAgreement").addEventListener("click", () => {
+                selectedId = null;
+                populateForm(null);
+                switchTab("form");
+              });
+
+              document.getElementById("agreementList").addEventListener("click", (e) => {
+                const btn = e.target.closest("button[data-act]");
+                if (!btn) {
+                  const card = e.target.closest(".agreement-item[data-id]");
+                  if (card) {
+                    selectedId = card.dataset.id;
+                    renderList();
+                    populateForm(getSelected());
+                    syncSelectedToNative();
+                  }
+                  return;
+                }
+                const id = btn.dataset.id;
+                const act = btn.dataset.act;
+                const item = agreements.find((x) => x.id === id);
+                if (!item) return;
+
+                if (act === "edit") {
+                  selectedId = id;
+                  renderList();
+                  populateForm(item);
+                  switchTab("form");
+                } else if (act === "autofill") {
+                  selectedId = id;
+                  renderList();
+                  switchTab("autofill");
+                } else if (act === "duplicate") {
+                  const copy = Object.assign({}, item, {
+                    id: "agr-" + Date.now(),
+                    status: "Draft",
+                    tokenNo: "",
+                    tokenPassword: ""
+                  });
+                  agreements.unshift(copy);
+                  selectedId = copy.id;
+                  saveAgreements();
+                  renderAll();
+                  showToast("Duplicated as new Draft");
+                } else if (act === "delete") {
+                  openConfirmModal("Delete Agreement?", `Remove ${item.ownerName || "Owner"} -> ${item.tenantName || "Tenant"} from local storage?`, () => {
+                    agreements = agreements.filter((x) => x.id !== id);
+                    if (selectedId === id) selectedId = agreements[0] ? agreements[0].id : null;
+                    saveAgreements();
+                    renderAll();
+                    showToast("Agreement deleted");
+                  });
+                }
+              });
+
+              document.getElementById("agreementForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const data = readForm();
+                if (selectedId) {
+                  const idx = agreements.findIndex((a) => a.id === selectedId);
+                  if (idx >= 0) agreements[idx] = Object.assign({}, agreements[idx], data);
+                } else {
+                  const rec = Object.assign({ id: "agr-" + Date.now() }, data);
+                  agreements.unshift(rec);
+                  selectedId = rec.id;
+                }
+                saveAgreements();
+                renderAll();
+                showToast("Agreement saved");
+                switchTab("list");
+              });
+
+              document.getElementById("btnGoAutofill").addEventListener("click", () => switchTab("autofill"));
+              document.getElementById("btnDeleteCurrent").addEventListener("click", () => {
+                const a = getSelected();
+                if (!a) return;
+                openConfirmModal("Delete Agreement?", `Remove ${a.ownerName || "Owner"} -> ${a.tenantName || "Tenant"}?`, () => {
+                  agreements = agreements.filter((x) => x.id !== a.id);
+                  selectedId = agreements[0] ? agreements[0].id : null;
+                  saveAgreements();
+                  renderAll();
+                  switchTab("list");
+                  showToast("Agreement deleted");
+                });
+              });
+
+              document.getElementById("btnCopyBookmarklet").addEventListener("click", () => {
+                copyText(document.getElementById("bookmarkletBox").value, "Bookmarklet copied!");
+              });
+
+              ["calcRent", "calcDeposit", "calcMonths", "calcNonRef", "calcAreaType", "calcDhc"].forEach((id) => {
+                document.getElementById(id).addEventListener("input", renderFees);
+                document.getElementById(id).addEventListener("change", renderFees);
+              });
+
+              document.getElementById("btnExportJson").addEventListener("click", () => {
+                downloadFile("igr_agreements_backup.json", JSON.stringify(agreements, null, 2), "application/json");
+                showToast("JSON exported");
+              });
+
+              document.getElementById("btnExportCsv").addEventListener("click", () => {
+                const headers = FORM_FIELDS;
+                const csvRows = [headers.join(",")];
+                agreements.forEach((a) => {
+                  csvRows.push(headers.map((h) => `"${String(a[h] == null ? "" : a[h]).replace(/"/g, '""')}"`).join(","));
+                });
+                downloadFile("igr_agreements.csv", csvRows.join("\n"), "text/csv;charset=utf-8");
+                showToast("CSV exported");
+              });
+
+              document.getElementById("btnLoadFile").addEventListener("click", () => {
+                document.getElementById("importFileInput").click();
+              });
+              document.getElementById("importFileInput").addEventListener("change", (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => importJsonString(String(reader.result || ""));
+                reader.readAsText(file);
+                e.target.value = "";
+              });
+              document.getElementById("btnImportPaste").addEventListener("click", () => {
+                importJsonString(document.getElementById("jsonPasteBox").value.trim());
+              });
+
+              document.getElementById("modalCancel").addEventListener("click", closeConfirmModal);
+              document.getElementById("modalConfirm").addEventListener("click", () => {
+                const fn = pendingModalAction;
+                closeConfirmModal();
+                if (fn) fn();
+              });
+              document.getElementById("confirmModal").addEventListener("click", (e) => {
+                if (e.target.id === "confirmModal") closeConfirmModal();
+              });
+
+
+              // Password Generator
+              function generateStrongPassword() {
+                const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$!";
+                const arr = new Uint32Array(12);
+                if (window.crypto && window.crypto.getRandomValues) {
+                  window.crypto.getRandomValues(arr);
+                } else {
+                  for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * chars.length);
+                }
+                let out = "";
+                for (let i = 0; i < arr.length; i++) out += chars[arr[i] % chars.length];
+                return out;
+              }
+
+              document.getElementById("btnGenPassword").addEventListener("click", () => {
+                const pw = generateStrongPassword();
+                document.getElementById("tokenPassword").value = pw;
+                copyText(pw, "Password generated & copied!");
+              });
+
+              // Document OCR & PDF Text Extraction
+              if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                  "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+              }
+
+              function setScanProgress(pct, label) {
+                const wrap = document.getElementById("scanProgressWrap");
+                const bar = document.getElementById("scanProgressBar");
+                const status = document.getElementById("scanStatusLabel");
+                if (pct >= 0 && pct <= 100) {
+                  wrap.classList.add("show");
+                  bar.style.width = pct + "%";
+                } else {
+                  wrap.classList.remove("show");
+                }
+                if (label) status.value = label;
+              }
+
+              async function extractTextFromImage(source, onProg) {
+                if (!window.Tesseract) throw new Error("OCR library not loaded (check internet connection)");
+                const res = await window.Tesseract.recognize(source, "eng", {
+                  logger: (m) => {
+                    if (m.status === "recognizing text" && typeof m.progress === "number" && onProg) {
+                      onProg(m.progress);
+                    }
+                  }
+                });
+                return (res && res.data && res.data.text) ? res.data.text : "";
+              }
+
+              async function extractTextFromPdf(file, onStatus) {
+                if (!window.pdfjsLib) throw new Error("PDF library not loaded (check internet connection)");
+                const buf = await file.arrayBuffer();
+                const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+                const maxPages = Math.min(pdf.numPages, 4);
+                let combined = "";
+                for (let p = 1; p <= maxPages; p++) {
+                  onStatus(`Reading PDF page ${p}/${maxPages}...`, Math.round(((p - 1) / maxPages) * 100));
+                  const page = await pdf.getPage(p);
+                  let pageText = "";
+                  try {
+                    const tc = await page.getTextContent();
+                    pageText = tc.items.map((it) => it.str).join(" ").trim();
+                  } catch (e) {}
+                  // If PDF is scanned (little/no selectable text), render page to canvas and run OCR
+                  if (pageText.replace(/\s+/g, "").length < 30) {
+                    onStatus(`OCR scanning PDF page ${p}/${maxPages}...`, Math.round(((p - 0.5) / maxPages) * 100));
+                    const vp = page.getViewport({ scale: 2.0 });
+                    const canvas = document.createElement("canvas");
+                    canvas.width = vp.width;
+                    canvas.height = vp.height;
+                    const ctx = canvas.getContext("2d");
+                    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                    pageText = await extractTextFromImage(canvas, (pr) => {
+                      onStatus(`OCR page ${p}/${maxPages}: ${Math.round(pr * 100)}%`, Math.round(((p - 1 + pr) / maxPages) * 100));
+                    });
+                  }
+                  combined += "\n" + pageText;
+                }
+                return combined;
+              }
+
+              function parseDocumentText(text) {
+                const clean = text.replace(/\r/g, "");
+                const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean);
+
+                // Aadhaar (12 digits, often 4-4-4)
+                let aadhaar = "";
+                const aaMatch = clean.match(/\b([2-9]\d{3})\s*(\d{4})\s*(\d{4})\b/);
+                if (aaMatch) aadhaar = `${aaMatch[1]} ${aaMatch[2]} ${aaMatch[3]}`;
+
+                // PAN
+                let pan = "";
+                const panMatch = clean.match(/\b([A-Z]{5}\d{4}[A-Z])\b/);
+                if (panMatch) pan = panMatch[1];
+
+                // DOB
+                let dob = "";
+                const dobMatch = clean.match(/(?:DOB|Birth|जन्म[^\d]{0,12})[:\s]*([0-3]\d[\/\-][0-1]\d[\/\-](?:19|20)\d{2})/i)
+                  || clean.match(/\b([0-3]\d[\/\-][0-1]\d[\/\-](?:19|20)\d{2})\b/);
+                if (dobMatch) dob = dobMatch[1].replace(/-/g, "/");
+
+                // Gender
+                let gender = "";
+                if (/\bFEMALE\b|महिला/i.test(clean)) gender = "Female";
+                else if (/\bMALE\b|पुरुष/i.test(clean)) gender = "Male";
+
+                // Mobile (Indian 10-digit)
+                let mobile = "";
+                const mobMatch = clean.match(/(?:\+91[\s-]?)?\b([6-9]\d{9})\b/);
+                if (mobMatch) mobile = mobMatch[1];
+
+                // Email
+                let email = "";
+                const emMatch = clean.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/);
+                if (emMatch) {
+                  const cand = emMatch[0];
+                  if (!/uidai\.gov\.in/i.test(cand)) email = cand;
+                }
+
+                // Address (look after "Address:")
+                let address = "";
+                const addrMatch = clean.match(/Address[:\s]+([\s\S]{12,240}?)(?:\b\d{6}\b)/i);
+                if (addrMatch) {
+                  const pinMatch = clean.slice(addrMatch.index).match(/\b\d{6}\b/);
+                  address = (addrMatch[1] + (pinMatch ? " " + pinMatch[0] : "")).replace(/\s+/g, " ").trim();
+                }
+
+                // Name heuristic: line right before DOB line containing 2-4 English words
+                let name = "";
+                for (let i = 0; i < lines.length; i++) {
+                  if (/DOB|Birth|जन्म/i.test(lines[i])) {
+                    for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
+                      const l = lines[j].replace(/[^A-Za-z\s.]/g, "").trim();
+                      if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(l) && !/government|india|authority|unique|identification/i.test(l)) {
+                        name = l;
+                        break;
+                      }
+                    }
+                    break;
+                  }
+                }
+
+                return { name, dob, gender, aadhaar, pan, mobile, email, address };
+              }
+
+              async function handleScanFiles(fileList) {
+                const files = Array.from(fileList || []);
+                if (!files.length) return;
+                let fullText = "";
+                try {
+                  for (let i = 0; i < files.length; i++) {
+                    const f = files[i];
+                    setScanProgress(10, `Processing ${f.name} (${i + 1}/${files.length})...`);
+                    if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) {
+                      fullText += "\n" + await extractTextFromPdf(f, (msg, pct) => setScanProgress(pct, msg));
+                    } else {
+                      fullText += "\n" + await extractTextFromImage(f, (pr) => {
+                        setScanProgress(Math.round(pr * 100), `OCR ${f.name}: ${Math.round(pr * 100)}%`);
+                      });
+                    }
+                  }
+                  const parsed = parseDocumentText(fullText);
+                  document.getElementById("exName").value = parsed.name;
+                  document.getElementById("exDob").value = parsed.dob;
+                  document.getElementById("exGender").value = parsed.gender;
+                  document.getElementById("exAadhaar").value = parsed.aadhaar;
+                  document.getElementById("exPan").value = parsed.pan;
+                  document.getElementById("exMobile").value = parsed.mobile;
+                  document.getElementById("exEmail").value = parsed.email;
+                  document.getElementById("exAddress").value = parsed.address;
+                  document.getElementById("rawOcrText").value = fullText.trim();
+                  document.getElementById("extractedPreview").classList.add("show");
+                  setScanProgress(100, `Done — processed ${files.length} file(s). Review fields below.`);
+                  showToast("Extraction complete");
+                } catch (err) {
+                  setScanProgress(-1, "Error: " + (err.message || "Could not process file"));
+                  showToast("Could not scan file");
+                }
+              }
+
+              const dropzone = document.getElementById("dropzone");
+              const scanFileInput = document.getElementById("scanFileInput");
+              dropzone.addEventListener("click", () => scanFileInput.click());
+              dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); scanFileInput.click(); } });
+              dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+              dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+              dropzone.addEventListener("drop", (e) => {
+                e.preventDefault();
+                dropzone.classList.remove("dragover");
+                handleScanFiles(e.dataTransfer.files);
+              });
+              scanFileInput.addEventListener("change", (e) => {
+                handleScanFiles(e.target.files);
+                e.target.value = "";
+              });
+
+              document.getElementById("btnApplyExtracted").addEventListener("click", () => {
+                const target = document.getElementById("scanTarget").value; // "owner" | "tenant"
+                const pfx = target === "tenant" ? "tenant" : "owner";
+                const map = [
+                  ["exName", pfx + "Name"],
+                  ["exDob", pfx + "Dob"],
+                  ["exGender", pfx + "Gender"],
+                  ["exAadhaar", pfx + "Aadhaar"],
+                  ["exPan", pfx + "Pan"],
+                  ["exMobile", pfx + "Mobile"],
+                  ["exEmail", pfx + "Email"],
+                  ["exAddress", pfx + "Address"]
+                ];
+                let filled = 0;
+                map.forEach(([srcId, dstId]) => {
+                  const val = document.getElementById(srcId).value.trim();
+                  if (val) {
+                    document.getElementById(dstId).value = val;
+                    filled++;
+                  }
+                });
+                switchTab("form");
+                showToast(`Filled ${filled} ${target} field(s) — tap Save Agreement`);
+              });
+
+              document.getElementById("btnClearExtracted").addEventListener("click", () => {
+                ["exName", "exDob", "exAadhaar", "exPan", "exMobile", "exEmail", "exAddress", "rawOcrText"].forEach((id) => {
+                  document.getElementById(id).value = "";
+                });
+                document.getElementById("exGender").value = "";
+                document.getElementById("extractedPreview").classList.remove("show");
+                setScanProgress(-1, "Ready — select image or PDF files");
+              });
+
+
+              // Optional Native Android Bridge sync
+              function syncSelectedToNative() {
+                const a = getSelected();
+                if (a && window.AndroidBridge && typeof window.AndroidBridge.syncAgreement === "function") {
+                  try { window.AndroidBridge.syncAgreement(JSON.stringify(a)); } catch (e) {}
+                }
+              }
+              window.onTokenCaptured = function(token) {
+                const a = getSelected();
+                if (!a || !token) return;
+                a.tokenNo = String(token).trim();
+                if (a.status === "Draft") a.status = "Token Created";
+                saveAgreements();
+                renderAll();
+                showToast("Token captured: " + a.tokenNo);
+              };
+              const _origRenderAll = renderAll;
+              renderAll = function() {
+                _origRenderAll();
+                syncSelectedToNative();
+              };
+
+              renderAll();
+            </script>
+          </body>
+          </html>
+          HTML_EOF
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: IGR-Filler-Pro-Android-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PyInstaller, pywebview & Pillow
+        run: pip install pyinstaller pywebview pillow
+
+      - name: Generate Windows App Files
+        shell: bash
+        run: |
+          cat << 'EOF' > make_icon.py
+          from PIL import Image, ImageDraw
+
+          size = 256
+          img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          d = ImageDraw.Draw(img)
+
+          # Deep royal blue rounded square
+          d.rounded_rectangle([8, 8, size-8, size-8], radius=52, fill=(29, 78, 216, 255))
+
+          # White document outline
+          doc = [(72, 54), (144, 54), (176, 86), (176, 198), (72, 198)]
+          d.line(doc + [doc[0]], fill=(255, 255, 255, 255), width=11, joint="curve")
+          d.line([(144, 54), (144, 86), (176, 86)], fill=(255, 255, 255, 255), width=9, joint="curve")
+
+          # Document text lines
+          d.line([(92, 108), (132, 108)], fill=(255, 255, 255, 255), width=8)
+          d.line([(92, 128), (156, 128)], fill=(255, 255, 255, 255), width=8)
+          d.line([(92, 148), (140, 148)], fill=(255, 255, 255, 255), width=8)
+
+          # Key icon
+          d.ellipse([90, 162, 114, 186], outline=(255, 255, 255, 255), width=8)
+          d.line([(114, 174), (150, 174)], fill=(255, 255, 255, 255), width=8)
+          d.line([(138, 174), (138, 184)], fill=(255, 255, 255, 255), width=7)
+          d.line([(148, 174), (148, 184)], fill=(255, 255, 255, 255), width=7)
+
+          # Green checkmark
+          d.line([(152, 178), (170, 196), (206, 152)], fill=(34, 197, 94, 255), width=16, joint="curve")
+
+          img.save("app.ico", format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (32, 32), (16, 16)])
+          print("Generated app.ico")
+          EOF
+          python make_icon.py
+
+          cat << 'EOF' > desktop_app.py
+          import os
+          import sys
+          import webview
+
+          def resource_path(rel):
+              base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+              return os.path.join(base, rel)
+
+          if __name__ == "__main__":
+              html_file = resource_path("index.html")
+              url = "file:///" + html_file.replace("\\", "/")
+              webview.create_window(
+                  "IGR Leave & Licence Manager Pro",
+                  url=url,
+                  width=1100,
+                  height=760,
+                  min_size=(420, 640),
+              )
+              webview.start()
+          EOF
+
+          cat << 'HTML_EOF' > index.html
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>IGR Agreement Manager — Leave &amp; Licence</title>
+            <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+            <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+            <style>
+              :root {
+                --bg: #f3f5f8;
+                --surface: #ffffff;
+                --surface-alt: #f8fafc;
+                --text: #111827;
+                --muted: #5b6472;
+                --border: #dfe4ec;
+                --accent: #1d4ed8;
+                --accent-dark: #1e40af;
+                --accent-soft: #eff6ff;
+                --ok: #15803d;
+                --ok-soft: #ecfdf5;
+                --warn: #b45309;
+                --warn-soft: #fffbeb;
+                --danger: #b91c1c;
+                --danger-soft: #fef2f2;
+                --radius: 12px;
+              }
+              * { box-sizing: border-box; }
+              body {
+                margin: 0;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                line-height: 1.45;
+                -webkit-font-smoothing: antialiased;
+              }
+              .app {
+                max-width: 980px;
+                margin: 0 auto;
+                padding: 14px 14px 48px;
+              }
+              header {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                padding: 16px;
+                margin-bottom: 14px;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+              }
+              .brand h1 {
+                margin: 0;
+                font-size: 1.18rem;
+                letter-spacing: -0.01em;
+              }
+              .brand p {
+                margin: 2px 0 0;
+                font-size: 0.84rem;
+                color: var(--muted);
+              }
+              .header-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+              }
+              .tabs {
+                display: flex;
+                gap: 6px;
+                overflow-x: auto;
+                padding-bottom: 4px;
+                margin-bottom: 14px;
+              }
+              .tab {
+                flex: 1 0 auto;
+                padding: 10px 14px;
+                font-size: 0.88rem;
+                font-weight: 600;
+                border-radius: 10px;
+                border: 1px solid var(--border);
+                background: var(--surface);
+                color: var(--muted);
+                cursor: pointer;
+                white-space: nowrap;
+                transition: all 0.15s ease;
+              }
+              .tab.active {
+                background: var(--accent);
+                color: #fff;
+                border-color: var(--accent);
+              }
+              .panel { display: none; }
+              .panel.active { display: block; }
+              .card {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                padding: 16px;
+                margin-bottom: 14px;
+              }
+              .card h2 {
+                margin: 0 0 12px;
+                font-size: 1rem;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+              }
+              .stats {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px;
+                margin-bottom: 14px;
+              }
+              .stat {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+              }
+              .stat-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+              .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+              .toolbar {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 12px;
+              }
+              .toolbar input, .toolbar select {
+                flex: 1 1 180px;
+              }
+              input, select, textarea {
+                width: 100%;
+                padding: 10px 12px;
+                font-size: 0.92rem;
+                font-family: inherit;
+                color: var(--text);
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                outline: none;
+              }
+              input:focus, select:focus, textarea:focus {
+                border-color: var(--accent);
+                background: #fff;
+              }
+              textarea { resize: vertical; min-height: 62px; }
+              label {
+                display: block;
+                font-size: 0.78rem;
+                font-weight: 600;
+                color: var(--muted);
+                margin-bottom: 4px;
+              }
+              .grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+              }
+              .grid-3 {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+              }
+              .span-2 { grid-column: 1 / -1; }
+              button, .btn-link {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                padding: 9px 14px;
+                font-size: 0.87rem;
+                font-weight: 600;
+                font-family: inherit;
+                border-radius: 8px;
+                border: 1px solid var(--border);
+                background: var(--surface);
+                color: var(--text);
+                cursor: pointer;
+                text-decoration: none;
+                transition: all 0.15s ease;
+              }
+              button:hover, .btn-link:hover { background: var(--surface-alt); }
+              .btn-primary {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+              }
+              .btn-primary:hover { background: var(--accent-dark); }
+              .btn-ok {
+                background: var(--ok);
+                border-color: var(--ok);
+                color: #fff;
+              }
+              .btn-danger {
+                color: var(--danger);
+                border-color: #fecaca;
+                background: var(--danger-soft);
+              }
+              .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+              .agreement-item {
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+                margin-bottom: 10px;
+                background: var(--surface);
+                transition: border-color 0.15s ease;
+              }
+              .agreement-item.selected {
+                border-color: var(--accent);
+                background: var(--accent-soft);
+              }
+              .agreement-top {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 8px;
+              }
+              .agreement-title { font-weight: 700; font-size: 0.96rem; }
+              .agreement-sub { font-size: 0.83rem; color: var(--muted); margin-top: 2px; }
+              .badge {
+                display: inline-block;
+                padding: 3px 8px;
+                border-radius: 999px;
+                font-size: 0.74rem;
+                font-weight: 700;
+              }
+              .badge-draft { background: #eef2f6; color: #374151; }
+              .badge-token { background: var(--accent-soft); color: var(--accent); }
+              .badge-biometric { background: var(--warn-soft); color: var(--warn); }
+              .badge-registered { background: var(--ok-soft); color: var(--ok); }
+              .agreement-meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 12px;
+                margin-top: 8px;
+                font-size: 0.82rem;
+                color: var(--muted);
+              }
+              .agreement-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: 10px;
+              }
+              .copy-row {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 8px;
+                align-items: center;
+                padding: 8px 0;
+                border-bottom: 1px solid #eef2f6;
+              }
+              .copy-row:last-child { border-bottom: none; }
+              .copy-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+              .copy-val { font-size: 0.9rem; word-break: break-word; }
+              .code-box {
+                width: 100%;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 0.78rem;
+                background: #0f172a;
+                color: #e2e8f0;
+                border-radius: 8px;
+                padding: 12px;
+                min-height: 110px;
+                border: none;
+              }
+              .fee-summary {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+                margin-top: 12px;
+              }
+              .fee-box {
+                background: var(--surface-alt);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+              }
+              .fee-box.total {
+                background: var(--accent-soft);
+                border-color: #bfdbfe;
+              }
+              .fee-box .k { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+              .fee-box .v { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+              .note {
+                font-size: 0.82rem;
+                color: var(--muted);
+                background: var(--warn-soft);
+                border: 1px solid #fde68a;
+                border-radius: 8px;
+                padding: 10px 12px;
+                margin-top: 10px;
+              }
+              .toast {
+                position: fixed;
+                left: 50%;
+                bottom: 20px;
+                transform: translateX(-50%) translateY(20px);
+                background: #111827;
+                color: #fff;
+                padding: 10px 16px;
+                border-radius: 999px;
+                font-size: 0.86rem;
+                font-weight: 600;
+                opacity: 0;
+                pointer-events: none;
+                transition: all 0.2s ease;
+                z-index: 50;
+              }
+              .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+              .modal-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.45);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                z-index: 40;
+              }
+              .modal-backdrop.show { display: flex; }
+              .modal {
+                background: #fff;
+                border-radius: 14px;
+                max-width: 420px;
+                width: 100%;
+                padding: 18px;
+                box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+              }
+              .modal h3 { margin: 0 0 8px; font-size: 1.05rem; }
+              .modal p { margin: 0 0 16px; font-size: 0.9rem; color: var(--muted); }
+              .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+              .empty {
+                text-align: center;
+                padding: 28px 14px;
+                color: var(--muted);
+                font-size: 0.92rem;
+              }
+              .dropzone {
+                border: 2px dashed #cbd5e1;
+                border-radius: 10px;
+                padding: 20px 14px;
+                text-align: center;
+                background: var(--surface-alt);
+                cursor: pointer;
+                transition: border-color 0.15s ease, background 0.15s ease;
+              }
+              .dropzone.dragover {
+                border-color: var(--accent);
+                background: var(--accent-soft);
+              }
+              .dropzone p { margin: 6px 0 0; font-size: 0.84rem; color: var(--muted); }
+              .progress-wrap {
+                margin-top: 10px;
+                height: 8px;
+                background: #e5e7eb;
+                border-radius: 999px;
+                overflow: hidden;
+                display: none;
+              }
+              .progress-wrap.show { display: block; }
+              .progress-bar {
+                height: 100%;
+                width: 0%;
+                background: var(--accent);
+                transition: width 0.2s ease;
+              }
+              .inline-group {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+              }
+              .inline-group input { flex: 1 1 auto; }
+              .extracted-preview {
+                margin-top: 12px;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px;
+                background: var(--surface-alt);
+                display: none;
+              }
+              .extracted-preview.show { display: block; }
+              @media (max-width: 680px) {
+                .stats { grid-template-columns: repeat(2, 1fr); }
+                .grid, .grid-3, .fee-summary { grid-template-columns: 1fr; }
+              }
+            </style>
+          </head>
+          <body>
+            <div class="app">
+              <header>
+                <div class="brand">
+                  <h1>IGR Leave &amp; Licence Manager</h1>
+                  <p>Manage multiple Maharashtra e-registration filings &amp; generate autofill bookmarklets</p>
+                </div>
+                <div class="header-actions">
+                  <a class="btn-link" href="https://efilingigr.maharashtra.gov.in/ereg/" target="_blank" rel="noopener">Open IGR (1.9 / 2.0)</a>
+                  <button id="btnNewAgreement" class="btn-primary" type="button">+ New Agreement</button>
+                </div>
+              </header>
+
+              <div class="stats" id="statsRow"></div>
+
+              <nav class="tabs" role="tablist">
+                <button class="tab active" data-tab="list" type="button">Agreements</button>
+                <button class="tab" data-tab="form" type="button">Edit Details</button>
+                <button class="tab" data-tab="scan" type="button">Scan Docs (PDF/Img)</button>
+                <button class="tab" data-tab="autofill" type="button">Autofill &amp; Copy</button>
+                <button class="tab" data-tab="fees" type="button">Fee Estimator</button>
+                <button class="tab" data-tab="data" type="button">Import / Export</button>
+              </nav>
+
+              <!-- AGREEMENTS LIST -->
+              <section id="panel-list" class="panel active">
+                <div class="card">
+                  <div class="toolbar">
+                    <input id="searchInput" type="search" placeholder="Search owner, tenant, flat, token...">
+                    <select id="statusFilter">
+                      <option value="all">All Statuses</option>
+                      <option value="Draft">Draft</option>
+                      <option value="Token Created">Token Created</option>
+                      <option value="Biometric Pending">Biometric Pending</option>
+                      <option value="Registered">Registered</option>
+                    </select>
+                  </div>
+                  <div id="agreementList"></div>
+                </div>
+              </section>
+
+              <!-- EDIT FORM -->
+              <section id="panel-form" class="panel">
+                <form id="agreementForm">
+                  <div class="card">
+                    <h2>Property, Rent &amp; Tracking <span id="editingBadge" class="badge badge-draft">New</span></h2>
+                    <div class="grid">
+                      <div>
+                        <label for="status">Filing Status</label>
+                        <select id="status">
+                          <option value="Draft">Draft</option>
+                          <option value="Token Created">Token Created</option>
+                          <option value="Biometric Pending">Biometric Pending</option>
+                          <option value="Registered">Registered</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="portalVersion">IGR Portal Version</label>
+                        <select id="portalVersion">
+                          <option value="1.9">Version 1.9 (Legacy e-Filing)</option>
+                          <option value="2.0">Version 2.0 (iSarita 2.0)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="district">District</label>
+                        <input id="district" placeholder="Pune">
+                      </div>
+                      <div>
+                        <label for="taluka">Taluka / Village</label>
+                        <input id="taluka" placeholder="e.g. Haveli / Rahatani">
+                      </div>
+                      <div>
+                        <label for="propertyType">Property Type</label>
+                        <select id="propertyType">
+                          <option value="Flat">Flat</option>
+                          <option value="House">House</option>
+                          <option value="Shop">Shop</option>
+                          <option value="Office">Office</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="flatNo">Flat / Unit No.</label>
+                        <input id="flatNo" placeholder="E-706">
+                      </div>
+                      <div>
+                        <label for="building">Building / Society</label>
+                        <input id="building" placeholder="Vardhaman Heights">
+                      </div>
+                      <div class="span-2">
+                        <label for="propertyAddress">Full Property Address</label>
+                        <textarea id="propertyAddress" placeholder="E-706, Vardhaman Heights, Rahatani, Pune"></textarea>
+                      </div>
+                      <div>
+                        <label for="area">Built-up Area (sq. ft.)</label>
+                        <input id="area" type="number" min="0" placeholder="2000">
+                      </div>
+                      <div>
+                        <label for="areaType">Area Category (for Fee)</label>
+                        <select id="areaType">
+                          <option value="urban">Urban / Municipal (₹1,000)</option>
+                          <option value="rural">Rural (₹500)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="rent">Monthly Rent (₹)</label>
+                        <input id="rent" type="number" min="0" placeholder="20000">
+                      </div>
+                      <div>
+                        <label for="deposit">Refundable Deposit (₹)</label>
+                        <input id="deposit" type="number" min="0" placeholder="40000">
+                      </div>
+                      <div>
+                        <label for="months">Period (Months)</label>
+                        <input id="months" type="number" min="1" max="60" placeholder="11">
+                      </div>
+                      <div>
+                        <label for="nonRefundable">Non-refundable Deposit (₹)</label>
+                        <input id="nonRefundable" type="number" min="0" value="0">
+                      </div>
+                      <div>
+                        <label for="startDate">Start Date (DD/MM/YYYY)</label>
+                        <input id="startDate" placeholder="27/12/2026">
+                      </div>
+                      <div>
+                        <label for="endDate">End Date (DD/MM/YYYY)</label>
+                        <input id="endDate" placeholder="26/11/2027">
+                      </div>
+                      <div>
+                        <label for="tokenNo">IGR Token Number</label>
+                        <input id="tokenNo" placeholder="Issued by IGR after New Entry + CAPTCHA">
+                      </div>
+                      <div>
+                        <label for="tokenPassword">IGR Password</label>
+                        <div class="inline-group">
+                          <input id="tokenPassword" placeholder="Generate or enter password">
+                          <button type="button" id="btnGenPassword" class="btn-sm">Generate</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <h2>Owner (Licensor)</h2>
+                    <div class="grid">
+                      <div><label for="ownerName">Full Name</label><input id="ownerName" required placeholder="Owner full name"></div>
+                      <div><label for="ownerDob">Date of Birth (DD/MM/YYYY)</label><input id="ownerDob" placeholder="07/01/1997"></div>
+                      <div>
+                        <label for="ownerGender">Gender</label>
+                        <select id="ownerGender">
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div><label for="ownerOccupation">Occupation</label><input id="ownerOccupation" placeholder="Service / Business"></div>
+                      <div class="span-2"><label for="ownerAddress">Address</label><textarea id="ownerAddress"></textarea></div>
+                      <div><label for="ownerAadhaar">Aadhaar No. (local only)</label><input id="ownerAadhaar" placeholder="Enter locally"></div>
+                      <div><label for="ownerPan">PAN No.</label><input id="ownerPan" placeholder="ABCDE1234F"></div>
+                      <div><label for="ownerMobile">Mobile No.</label><input id="ownerMobile" type="tel" placeholder="10-digit mobile"></div>
+                      <div><label for="ownerEmail">Email ID</label><input id="ownerEmail" type="email" placeholder="owner@example.com"></div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <h2>Tenant (Licensee)</h2>
+                    <div class="grid">
+                      <div><label for="tenantName">Full Name</label><input id="tenantName" required placeholder="Tenant full name"></div>
+                      <div><label for="tenantDob">Date of Birth (DD/MM/YYYY)</label><input id="tenantDob" placeholder="11/06/1994"></div>
+                      <div>
+                        <label for="tenantGender">Gender</label>
+                        <select id="tenantGender">
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div><label for="tenantOccupation">Occupation</label><input id="tenantOccupation" placeholder="Service / Business"></div>
+                      <div class="span-2"><label for="tenantAddress">Address</label><textarea id="tenantAddress"></textarea></div>
+                      <div><label for="tenantAadhaar">Aadhaar No. (local only)</label><input id="tenantAadhaar" placeholder="Enter locally"></div>
+                      <div><label for="tenantPan">PAN No.</label><input id="tenantPan" placeholder="ABCDE1234F"></div>
+                      <div><label for="tenantMobile">Mobile No.</label><input id="tenantMobile" type="tel" placeholder="10-digit mobile"></div>
+                      <div><label for="tenantEmail">Email ID</label><input id="tenantEmail" type="email" placeholder="tenant@example.com"></div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
+                      <button type="submit" class="btn-primary">Save Agreement</button>
+                      <button type="button" id="btnGoAutofill">Go to Autofill</button>
+                      <button type="button" id="btnDeleteCurrent" class="btn-danger">Delete</button>
+                    </div>
+                  </div>
+                </form>
+              </section>
+
+              <!-- SCAN DOCS (PDF / IMAGE OCR) -->
+              <section id="panel-scan" class="panel">
+                <div class="card">
+                  <h2>Extract Data from Images &amp; PDFs</h2>
+                  <p style="margin:0 0 12px;font-size:0.86rem;color:var(--muted);">
+                    Upload Aadhaar/PAN card photos or PDFs (front &amp; back together). Extraction runs in your browser using OCR and PDF text reading, then fills the selected party's fields in <strong>Edit Details</strong>.
+                  </p>
+                  <div class="grid" style="margin-bottom:12px;">
+                    <div>
+                      <label for="scanTarget">Apply extracted data to</label>
+                      <select id="scanTarget">
+                        <option value="owner">Owner (Licensor)</option>
+                        <option value="tenant">Tenant (Licensee)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="scanStatusLabel">Extraction Status</label>
+                      <input id="scanStatusLabel" readonly value="Ready — select image or PDF files">
+                    </div>
+                  </div>
+                  <div id="dropzone" class="dropzone" role="button" tabindex="0">
+                    <strong>Tap to choose Images or PDFs</strong>
+                    <p>Supports JPG, PNG, WebP, and PDF (up to 4 pages per PDF). Runs locally in your browser.</p>
+                    <input id="scanFileInput" type="file" accept="image/*,.pdf,application/pdf" multiple style="display:none;">
+                  </div>
+                  <div id="scanProgressWrap" class="progress-wrap"><div id="scanProgressBar" class="progress-bar"></div></div>
+
+                  <div id="extractedPreview" class="extracted-preview">
+                    <h3 style="margin:0 0 10px;font-size:0.95rem;">Detected Fields (verify before applying)</h3>
+                    <div class="grid">
+                      <div><label for="exName">Full Name</label><input id="exName" placeholder="Not detected"></div>
+                      <div><label for="exDob">DOB (DD/MM/YYYY)</label><input id="exDob" placeholder="Not detected"></div>
+                      <div>
+                        <label for="exGender">Gender</label>
+                        <select id="exGender">
+                          <option value="">(Unchanged)</option>
+                          <option value="Female">Female</option>
+                          <option value="Male">Male</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div><label for="exAadhaar">Aadhaar No.</label><input id="exAadhaar" placeholder="Not detected"></div>
+                      <div><label for="exPan">PAN No.</label><input id="exPan" placeholder="Not detected"></div>
+                      <div><label for="exMobile">Mobile No.</label><input id="exMobile" placeholder="Not detected"></div>
+                      <div><label for="exEmail">Email ID</label><input id="exEmail" placeholder="Not detected"></div>
+                      <div class="span-2"><label for="exAddress">Address</label><textarea id="exAddress" placeholder="Not detected"></textarea></div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+                      <button type="button" id="btnApplyExtracted" class="btn-primary">Fill into Agreement &amp; Open Form</button>
+                      <button type="button" id="btnClearExtracted">Clear</button>
+                    </div>
+                    <div style="margin-top:12px;">
+                      <label for="rawOcrText">Raw Extracted Text (reference)</label>
+                      <textarea id="rawOcrText" style="min-height:90px;font-size:0.78rem;font-family:ui-monospace,monospace;" readonly></textarea>
+                    </div>
+                  </div>
+
+                  <div class="note">
+                    <strong>About Token Number &amp; Password:</strong> This app can generate and store a strong <strong>Password</strong> for each agreement (see <em>Edit Details</em>), but only the live Maharashtra IGR server (<code>efilingigr.maharashtra.gov.in/ereg/</code>) can issue an official <strong>Token Number</strong> after you complete New Entry and CAPTCHA.
+                  </div>
+                </div>
+              </section>
+
+              <!-- AUTOFILL & COPY -->
+              <section id="panel-autofill" class="panel">
+                <div class="card">
+                  <h2>
+                    <span>Reusable Bookmarklet (Chrome on Phone / PC)</span>
+                    <span id="activeAgreementLabel" class="badge badge-token">None selected</span>
+                  </h2>
+                  <p style="margin:0 0 10px;font-size:0.86rem;color:var(--muted);">
+                    Select any agreement from the list, tap <strong>Copy Bookmarklet</strong>, and update your Chrome bookmark URL (named <strong>IGR Fill</strong>). On <code>efilingigr.maharashtra.gov.in/ereg/</code>, tap the address bar, type <strong>IGR Fill</strong>, and run it. Passwords, CAPTCHAs, OTPs, and submit buttons are always skipped.
+                  </p>
+                  <div class="toolbar" style="margin-bottom:8px;">
+                    <select id="bmVersion">
+                      <option value="1.9">Portal Version 1.9</option>
+                      <option value="2.0">Portal Version 2.0 (iSarita 2.0)</option>
+                    </select>
+                    <select id="bmRole">
+                      <option value="auto">Auto-detect page (Property / Owner / Tenant)</option>
+                      <option value="owner">Force Owner (Licensor) fields</option>
+                      <option value="tenant">Force Tenant (Licensee) fields</option>
+                    </select>
+                    <button id="btnCopyBookmarklet" class="btn-primary" type="button">Copy Bookmarklet</button>
+                  </div>
+                  <div id="bmVersionHint" style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;"></div>
+                  <textarea id="bookmarkletBox" class="code-box" readonly></textarea>
+                  <div class="note">
+                    All details stay inside your device's browser storage. For sensitive fields (Aadhaar/PAN), fill them in locally before generating the bookmarklet—or leave them blank to type directly on the IGR site.
+                  </div>
+                </div>
+
+                <div class="card">
+                  <h2>Tap-to-Copy Field List</h2>
+                  <div id="copyList"></div>
+                </div>
+              </section>
+
+              <!-- FEE ESTIMATOR -->
+              <section id="panel-fees" class="panel">
+                <div class="card">
+                  <h2>Maharashtra Stamp Duty &amp; Registration Fee Estimator</h2>
+                  <p style="margin:0 0 12px;font-size:0.86rem;color:var(--muted);">
+                    Calculates based on the selected agreement (or adjust numbers below): base = total rent + non-refundable deposit + 10% per year of refundable deposit; stamp duty = 0.25% of base; registration = ₹1,000 urban / ₹500 rural.
+                  </p>
+                  <div class="grid-3">
+                    <div><label for="calcRent">Monthly Rent (₹)</label><input id="calcRent" type="number" min="0"></div>
+                    <div><label for="calcDeposit">Refundable Deposit (₹)</label><input id="calcDeposit" type="number" min="0"></div>
+                    <div><label for="calcMonths">Period (Months)</label><input id="calcMonths" type="number" min="1" max="60"></div>
+                    <div><label for="calcNonRef">Non-refundable Deposit (₹)</label><input id="calcNonRef" type="number" min="0" value="0"></div>
+                    <div>
+                      <label for="calcAreaType">Area Category</label>
+                      <select id="calcAreaType">
+                        <option value="urban">Urban / Municipal (₹1,000)</option>
+                        <option value="rural">Rural (₹500)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="calcDhc">Document Handling Charge</label>
+                      <select id="calcDhc">
+                        <option value="300">Include DHC (₹300)</option>
+                        <option value="0">Exclude DHC (₹0)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="fee-summary" id="feeSummary"></div>
+                  <div class="note">
+                    This is an estimate only. Always verify the exact payable amount using the official IGR calculator and GRAS portal before paying.
+                  </div>
+                </div>
+              </section>
+
+              <!-- IMPORT / EXPORT -->
+              <section id="panel-data" class="panel">
+                <div class="card">
+                  <h2>Backup &amp; Bulk Import</h2>
+                  <p style="margin:0 0 12px;font-size:0.86rem;color:var(--muted);">
+                    Export all saved agreements as JSON (for backup/transfer) or CSV (for Google Sheets / Excel), or import a previously exported JSON file.
+                  </p>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                    <button id="btnExportJson" class="btn-primary" type="button">Export JSON Backup</button>
+                    <button id="btnExportCsv" type="button">Export CSV</button>
+                    <button id="btnLoadFile" type="button">Import JSON File</button>
+                    <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;">
+                  </div>
+                  <label for="jsonPasteBox">Or paste JSON backup here to import</label>
+                  <textarea id="jsonPasteBox" class="code-box" style="background:#f8fafc;color:#111827;border:1px solid var(--border);margin-bottom:8px;" placeholder='[{"ownerName":"...","tenantName":"..."}]'></textarea>
+                  <button id="btnImportPaste" type="button">Import Pasted JSON</button>
+                </div>
+              </section>
+            </div>
+
+            <!-- Confirmation Modal -->
+            <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+              <div class="modal">
+                <h3 id="modalTitle">Confirm Action</h3>
+                <p id="modalMessage">Are you sure?</p>
+                <div class="modal-actions">
+                  <button id="modalCancel" type="button">Cancel</button>
+                  <button id="modalConfirm" class="btn-danger" type="button">Delete</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="toast" class="toast"></div>
+
+            <script>
+              const STORAGE_KEY = "igr_agreements_v1";
+
+              const DEFAULT_AGREEMENTS = [
+                {
+                  id: "agr-seed-1",
+                  status: "Draft",
+                  portalVersion: "2.0",
+                  district: "Pune",
+                  taluka: "Rahatani",
+                  propertyType: "Flat",
+                  flatNo: "E-706",
+                  building: "Vardhaman Heights",
+                  propertyAddress: "E-706, Vardhaman Heights, Rahatani, Pune",
+                  area: "2000",
+                  areaType: "urban",
+                  rent: "20000",
+                  deposit: "40000",
+                  nonRefundable: "0",
+                  months: "11",
+                  startDate: "27/12/2026",
+                  endDate: "26/11/2027",
+                  tokenNo: "",
+                  tokenPassword: "",
+                  ownerName: "Samiksha Kumari",
+                  ownerDob: "07/01/1997",
+                  ownerGender: "Female",
+                  ownerOccupation: "",
+                  ownerAddress: "D/O Sheo Kumar Ray, Q No. 1C/08, Staff Colony, Vill- Sayal, Urimari, Hazaribagh, Jharkhand - 829125",
+                  ownerAadhaar: "",
+                  ownerPan: "",
+                  ownerMobile: "",
+                  ownerEmail: "",
+                  tenantName: "Haribhushan Singh",
+                  tenantDob: "11/06/1994",
+                  tenantGender: "Male",
+                  tenantOccupation: "",
+                  tenantAddress: "S/O Mangal, H.N. M-106, S.E.C.L. Korba, Pump House Korba, Ward 10, Korba, Chhattisgarh - 495677",
+                  tenantAadhaar: "",
+                  tenantPan: "",
+                  tenantMobile: "",
+                  tenantEmail: ""
+                }
+              ];
+
+              let agreements = loadAgreements();
+              let selectedId = agreements[0] ? agreements[0].id : null;
+              let pendingModalAction = null;
+
+              function loadAgreements() {
+                try {
+                  const raw = localStorage.getItem(STORAGE_KEY);
+                  if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length) return parsed;
+                  }
+                } catch (e) {}
+                return JSON.parse(JSON.stringify(DEFAULT_AGREEMENTS));
+              }
+
+              function saveAgreements() {
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(agreements));
+                } catch (e) {}
+              }
+
+              function showToast(msg) {
+                const t = document.getElementById("toast");
+                t.textContent = msg;
+                t.classList.add("show");
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+              }
+
+              function copyText(text, label) {
+                if (!text) {
+                  showToast("Nothing to copy yet");
+                  return;
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(text).then(() => showToast(label || "Copied!")).catch(() => fallbackCopy(text, label));
+                } else {
+                  fallbackCopy(text, label);
+                }
+              }
+
+              function fallbackCopy(text, label) {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                  document.execCommand("copy");
+                  showToast(label || "Copied!");
+                } catch (e) {
+                  showToast("Copy failed — select manually");
+                }
+                document.body.removeChild(ta);
+              }
+
+              function esc(str) {
+                return String(str == null ? "" : str)
+                  .replace(/&/g, "&amp;")
+                  .replace(/</g, "&lt;")
+                  .replace(/>/g, "&gt;")
+                  .replace(/"/g, "&quot;");
+              }
+
+              function getSelected() {
+                return agreements.find((a) => a.id === selectedId) || null;
+              }
+
+              function badgeClass(status) {
+                if (status === "Token Created") return "badge-token";
+                if (status === "Biometric Pending") return "badge-biometric";
+                if (status === "Registered") return "badge-registered";
+                return "badge-draft";
+              }
+
+              function switchTab(name) {
+                document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+                document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
+                if (name === "autofill") { const cur = getSelected(); if (cur && cur.portalVersion) document.getElementById("bmVersion").value = cur.portalVersion; renderAutofill(); }
+                if (name === "fees") syncFeeInputs();
+              }
+
+              function renderStats() {
+                const counts = { total: agreements.length, draft: 0, pending: 0, done: 0 };
+                agreements.forEach((a) => {
+                  if (a.status === "Registered") counts.done++;
+                  else if (a.status === "Draft") counts.draft++;
+                  else counts.pending++;
+                });
+                document.getElementById("statsRow").innerHTML = `
+                  <div class="stat"><div class="stat-label">Total</div><div class="stat-value">${counts.total}</div></div>
+                  <div class="stat"><div class="stat-label">Drafts</div><div class="stat-value">${counts.draft}</div></div>
+                  <div class="stat"><div class="stat-label">In Progress</div><div class="stat-value">${counts.pending}</div></div>
+                  <div class="stat"><div class="stat-label">Registered</div><div class="stat-value">${counts.done}</div></div>
+                `;
+              }
+
+              function renderList() {
+                const q = document.getElementById("searchInput").value.trim().toLowerCase();
+                const sf = document.getElementById("statusFilter").value;
+                const filtered = agreements.filter((a) => {
+                  const matchStatus = sf === "all" || a.status === sf;
+                  const hay = `${a.ownerName} ${a.tenantName} ${a.flatNo} ${a.building} ${a.propertyAddress} ${a.tokenNo}`.toLowerCase();
+                  return matchStatus && (!q || hay.includes(q));
+                });
+                const container = document.getElementById("agreementList");
+                if (!filtered.length) {
+                  container.innerHTML = `<div class="empty">No matching agreements. Click <strong>+ New Agreement</strong> to add one.</div>`;
+                  return;
+                }
+                container.innerHTML = filtered.map((a) => `
+                  <div class="agreement-item ${a.id === selectedId ? "selected" : ""}" data-id="${esc(a.id)}">
+                    <div class="agreement-top">
+                      <div>
+                        <div class="agreement-title">${esc(a.ownerName || "Unnamed Owner")} &rarr; ${esc(a.tenantName || "Unnamed Tenant")}</div>
+                        <div class="agreement-sub">${esc(a.propertyAddress || [a.flatNo, a.building, a.district].filter(Boolean).join(", "))}</div>
+                      </div>
+                      <div style="display:flex;gap:6px;align-items:center;"><span class="badge badge-token">v${esc(a.portalVersion || "1.9")}</span><span class="badge ${badgeClass(a.status)}">${esc(a.status || "Draft")}</span></div>
+                    </div>
+                    <div class="agreement-meta">
+                      <span>Rent: <strong>₹${Number(a.rent || 0).toLocaleString("en-IN")}</strong>/mo</span>
+                      <span>Deposit: <strong>₹${Number(a.deposit || 0).toLocaleString("en-IN")}</strong></span>
+                      <span>${esc(a.months || "11")} mo (${esc(a.startDate || "-")} to ${esc(a.endDate || "-")})</span>
+                      ${a.tokenNo ? `<span>Token: <strong>${esc(a.tokenNo)}</strong></span>` : ""}
+                    </div>
+                    <div class="agreement-actions">
+                      <button type="button" class="btn-sm btn-primary" data-act="autofill" data-id="${esc(a.id)}">Autofill</button>
+                      <button type="button" class="btn-sm" data-act="edit" data-id="${esc(a.id)}">Edit</button>
+                      <button type="button" class="btn-sm" data-act="duplicate" data-id="${esc(a.id)}">Duplicate</button>
+                      <button type="button" class="btn-sm btn-danger" data-act="delete" data-id="${esc(a.id)}">Delete</button>
+                    </div>
+                  </div>
+                `).join("");
+              }
+
+              const FORM_FIELDS = [
+                "status", "portalVersion", "district", "taluka", "propertyType", "flatNo", "building", "propertyAddress",
+                "area", "areaType", "rent", "deposit", "nonRefundable", "months", "startDate", "endDate",
+                "tokenNo", "tokenPassword",
+                "ownerName", "ownerDob", "ownerGender", "ownerOccupation", "ownerAddress", "ownerAadhaar", "ownerPan", "ownerMobile", "ownerEmail",
+                "tenantName", "tenantDob", "tenantGender", "tenantOccupation", "tenantAddress", "tenantAadhaar", "tenantPan", "tenantMobile", "tenantEmail"
+              ];
+
+              function populateForm(a) {
+                const badge = document.getElementById("editingBadge");
+                if (!a) {
+                  badge.textContent = "New";
+                  badge.className = "badge badge-draft";
+                  FORM_FIELDS.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el.tagName === "SELECT") el.selectedIndex = 0;
+                    else el.value = id === "nonRefundable" ? "0" : (id === "months" ? "11" : "");
+                  });
+                  return;
+                }
+                badge.textContent = a.status || "Draft";
+                badge.className = "badge " + badgeClass(a.status);
+                FORM_FIELDS.forEach((id) => {
+                  const el = document.getElementById(id);
+                  if (el) el.value = a[id] != null ? a[id] : "";
+                });
+              }
+
+              function readForm() {
+                const obj = {};
+                FORM_FIELDS.forEach((id) => {
+                  const el = document.getElementById(id);
+                  obj[id] = el ? el.value.trim() : "";
+                });
+                return obj;
+              }
+
+              function buildBookmarklet(a, role, version) {
+                const payload = {
+                  version,
+                  role,
+                  prop: {
+                    district: a.district || "",
+                    taluka: a.taluka || "",
+                    flat: a.flatNo || "",
+                    bldg: a.building || "",
+                    addr: a.propertyAddress || "",
+                    area: a.area || "",
+                    rent: a.rent || "",
+                    dep: a.deposit || "",
+                    months: a.months || "",
+                    start: a.startDate || "",
+                    end: a.endDate || ""
+                  },
+                  owner: {
+                    name: a.ownerName || "",
+                    dob: a.ownerDob || "",
+                    addr: a.ownerAddress || "",
+                    occ: a.ownerOccupation || "",
+                    aadhaar: a.ownerAadhaar || "",
+                    pan: a.ownerPan || "",
+                    mobile: a.ownerMobile || "",
+                    email: a.ownerEmail || ""
+                  },
+                  tenant: {
+                    name: a.tenantName || "",
+                    dob: a.tenantDob || "",
+                    addr: a.tenantAddress || "",
+                    occ: a.tenantOccupation || "",
+                    aadhaar: a.tenantAadhaar || "",
+                    pan: a.tenantPan || "",
+                    mobile: a.tenantMobile || "",
+                    email: a.tenantEmail || ""
+                  }
+                };
+                const code = `(function(){const D=${JSON.stringify(payload)};const t=document.body.innerText.toLowerCase();const useTenant=D.role==="tenant"||(D.role==="auto"&&t.includes("licensee")&&!t.includes("licensor"));const P=useTenant?D.tenant:D.owner;const fullName=(P.name||"").trim().split(/\s+/);const firstName=fullName[0]||"";const lastName=fullName.slice(1).join(" ")||"";const map=D.version==="2.0"?[[/(flat|unit|shop).*no|property.*no/,D.prop.flat],[/(building|society|apartment|complex)/,D.prop.bldg],[/(location|locality|village|road|taluka)/,D.prop.taluka],[/(area|sq\.?\s*ft|built|carpet)/,D.prop.area],[/(rent|monthly|license\s*fee|compensation)/,D.prop.rent],[/(deposit|security)/,D.prop.dep],[/(period|month|duration)/,D.prop.months],[/(start|from|commenc).*date/,D.prop.start],[/(end|to|expir).*date/,D.prop.end],[/(aadhaar|uid)/,P.aadhaar],[/(pan)/,P.pan],[/(mobile|phone|contact)/,P.mobile],[/(email|e-mail)/,P.email],[/(occupation|profession)/,P.occ],[/(dob|birth)/,P.dob],[/(first\s*name)/,firstName],[/(last\s*name|surname)/,lastName],[/(full\s*name|party\s*name|name)/,P.name],[/(address)/,P.addr]]:[[/(flat|unit|shop).*no/,D.prop.flat],[/(building|society|apartment)/,D.prop.bldg],[/(location|locality|village|road)/,D.prop.taluka],[/(area|sq\.?\s*ft|built)/,D.prop.area],[/(rent|monthly|license fee)/,D.prop.rent],[/(deposit)/,D.prop.dep],[/(period|month)/,D.prop.months],[/(start|from).*date/,D.prop.start],[/(end|to).*date/,D.prop.end],[/(aadhaar|uid)/,P.aadhaar],[/(pan)/,P.pan],[/(mobile|phone|contact)/,P.mobile],[/(email|e-mail)/,P.email],[/(occupation|profession)/,P.occ],[/(dob|birth)/,P.dob],[/(name)/,P.name],[/(address)/,P.addr]];let n=0;document.querySelectorAll('input[type="text"],input[type="tel"],input[type="email"],input:not([type]),textarea').forEach(el=>{if(el.disabled||el.readOnly||el.value)return;const txt=((el.id||"")+" "+(el.name||"")+" "+(el.placeholder||"")+" "+(el.closest("tr,div,td,label")?.innerText||"")).toLowerCase();if(/captcha|password|otp|token/.test(txt))return;for(const [re,val] of map){if(val&&re.test(txt)){el.value=val;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));n++;break;}}});console.log("IGR "+D.version+" Fill filled "+n+" field(s)");})();`;
+                return "javascript:" + code;
+              }
+
+              function renderAutofill() {
+                const a = getSelected();
+                const label = document.getElementById("activeAgreementLabel");
+                const box = document.getElementById("bookmarkletBox");
+                const list = document.getElementById("copyList");
+                if (!a) {
+                  label.textContent = "None selected";
+                  box.value = "";
+                  list.innerHTML = `<div class="empty">Select or create an agreement first.</div>`;
+                  return;
+                }
+                label.textContent = `${a.ownerName || "Owner"} -> ${a.tenantName || "Tenant"}`;
+                const role = document.getElementById("bmRole").value;
+                const version = document.getElementById("bmVersion").value;
+                document.getElementById("bmVersionHint").textContent = version === "2.0"
+                  ? "Mode: Leave & License 2.0 (iSarita 2.0) — also matches compensation, duration, first/last name, and carpet/built-up labels."
+                  : "Mode: Leave & License 1.9 (legacy MainForm.aspx) — classic e-filing labels.";
+                box.value = buildBookmarklet(a, role, version);
+
+                const pairs = [
+                  ["District", a.district],
+                  ["Taluka / Village", a.taluka],
+                  ["Property Address", a.propertyAddress],
+                  ["Area (sq. ft.)", a.area],
+                  ["Monthly Rent", a.rent],
+                  ["Deposit", a.deposit],
+                  ["Period (Months)", a.months],
+                  ["Start Date", a.startDate],
+                  ["End Date", a.endDate],
+                  ["Owner Name", a.ownerName],
+                  ["Owner DOB", a.ownerDob],
+                  ["Owner Address", a.ownerAddress],
+                  ["Owner Aadhaar", a.ownerAadhaar],
+                  ["Owner PAN", a.ownerPan],
+                  ["Owner Mobile", a.ownerMobile],
+                  ["Owner Email", a.ownerEmail],
+                  ["Tenant Name", a.tenantName],
+                  ["Tenant DOB", a.tenantDob],
+                  ["Tenant Address", a.tenantAddress],
+                  ["Tenant Aadhaar", a.tenantAadhaar],
+                  ["Tenant PAN", a.tenantPan],
+                  ["Tenant Mobile", a.tenantMobile],
+                  ["Tenant Email", a.tenantEmail],
+                  ["IGR Token No.", a.tokenNo],
+                  ["IGR Password", a.tokenPassword]
+                ];
+                list.innerHTML = pairs.map(([k, v], idx) => `
+                  <div class="copy-row">
+                    <div>
+                      <div class="copy-label">${esc(k)}</div>
+                      <div class="copy-val">${v ? esc(v) : '<span style="color:#9ca3af;">(empty)</span>'}</div>
+                    </div>
+                    <button type="button" class="btn-sm" data-copy-idx="${idx}" ${v ? "" : "disabled"}>Copy</button>
+                  </div>
+                `).join("");
+                list.querySelectorAll("[data-copy-idx]").forEach((btn) => {
+                  btn.addEventListener("click", () => {
+                    const item = pairs[Number(btn.dataset.copyIdx)];
+                    copyText(item[1], `Copied ${item[0]}`);
+                  });
+                });
+              }
+
+              function syncFeeInputs() {
+                const a = getSelected();
+                if (a) {
+                  document.getElementById("calcRent").value = a.rent || 0;
+                  document.getElementById("calcDeposit").value = a.deposit || 0;
+                  document.getElementById("calcMonths").value = a.months || 11;
+                  document.getElementById("calcNonRef").value = a.nonRefundable || 0;
+                  document.getElementById("calcAreaType").value = a.areaType || "urban";
+                }
+                renderFees();
+              }
+
+              function renderFees() {
+                const rent = Math.max(0, Number(document.getElementById("calcRent").value) || 0);
+                const dep = Math.max(0, Number(document.getElementById("calcDeposit").value) || 0);
+                const months = Math.max(1, Number(document.getElementById("calcMonths").value) || 1);
+                const nonRef = Math.max(0, Number(document.getElementById("calcNonRef").value) || 0);
+                const areaType = document.getElementById("calcAreaType").value;
+
+                const totalRent = rent * months;
+                const years = months / 12;
+                const depContribution = dep * 0.10 * years;
+                const base = totalRent + nonRef + depContribution;
+                const stampDuty = Math.round(base * 0.0025);
+                const regFee = areaType === "rural" ? 500 : 1000;
+                const dhc = Math.max(0, Number(document.getElementById("calcDhc").value) || 0);
+                const total = stampDuty + regFee + dhc;
+
+                document.getElementById("feeSummary").innerHTML = `
+                  <div class="fee-box"><div class="k">Taxable Base</div><div class="v">₹${Math.round(base).toLocaleString("en-IN")}</div></div>
+                  <div class="fee-box"><div class="k">Stamp Duty (0.25%)</div><div class="v">₹${stampDuty.toLocaleString("en-IN")}</div></div>
+                  <div class="fee-box total"><div class="k">Est. Total (₹${regFee.toLocaleString("en-IN")} reg.${dhc ? " + ₹" + dhc + " DHC" : ""})</div><div class="v">₹${total.toLocaleString("en-IN")}</div></div>
+                `;
+              }
+
+              function openConfirmModal(title, message, onConfirm) {
+                document.getElementById("modalTitle").textContent = title;
+                document.getElementById("modalMessage").textContent = message;
+                pendingModalAction = onConfirm;
+                document.getElementById("confirmModal").classList.add("show");
+              }
+
+              function closeConfirmModal() {
+                pendingModalAction = null;
+                document.getElementById("confirmModal").classList.remove("show");
+              }
+
+              function downloadFile(filename, content, mime) {
+                const blob = new Blob([content], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+              }
+
+              function importJsonString(raw) {
+                try {
+                  const parsed = JSON.parse(raw);
+                  if (!Array.isArray(parsed)) throw new Error("JSON must be an array");
+                  const added = parsed.map((item, idx) => Object.assign({}, DEFAULT_AGREEMENTS[0], item, {
+                    id: item.id || ("agr-" + Date.now() + "-" + idx)
+                  }));
+                  agreements = added.concat(agreements);
+                  selectedId = agreements[0].id;
+                  saveAgreements();
+                  renderAll();
+                  switchTab("list");
+                  showToast(`Imported ${added.length} agreement(s)`);
+                } catch (e) {
+                  showToast("Invalid JSON format");
+                }
+              }
+
+              function renderAll() {
+                renderStats();
+                renderList();
+                populateForm(getSelected());
+                renderAutofill();
+                syncFeeInputs();
+              }
+
+              // Event bindings
+              document.querySelectorAll(".tab").forEach((btn) => {
+                btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+              });
+              document.getElementById("searchInput").addEventListener("input", renderList);
+              document.getElementById("statusFilter").addEventListener("change", renderList);
+              document.getElementById("bmRole").addEventListener("change", renderAutofill);
+              document.getElementById("bmVersion").addEventListener("change", renderAutofill);
+
+              document.getElementById("btnNewAgreement").addEventListener("click", () => {
+                selectedId = null;
+                populateForm(null);
+                switchTab("form");
+              });
+
+              document.getElementById("agreementList").addEventListener("click", (e) => {
+                const btn = e.target.closest("button[data-act]");
+                if (!btn) {
+                  const card = e.target.closest(".agreement-item[data-id]");
+                  if (card) {
+                    selectedId = card.dataset.id;
+                    renderList();
+                    populateForm(getSelected());
+                    syncSelectedToNative();
+                  }
+                  return;
+                }
+                const id = btn.dataset.id;
+                const act = btn.dataset.act;
+                const item = agreements.find((x) => x.id === id);
+                if (!item) return;
+
+                if (act === "edit") {
+                  selectedId = id;
+                  renderList();
+                  populateForm(item);
+                  switchTab("form");
+                } else if (act === "autofill") {
+                  selectedId = id;
+                  renderList();
+                  switchTab("autofill");
+                } else if (act === "duplicate") {
+                  const copy = Object.assign({}, item, {
+                    id: "agr-" + Date.now(),
+                    status: "Draft",
+                    tokenNo: "",
+                    tokenPassword: ""
+                  });
+                  agreements.unshift(copy);
+                  selectedId = copy.id;
+                  saveAgreements();
+                  renderAll();
+                  showToast("Duplicated as new Draft");
+                } else if (act === "delete") {
+                  openConfirmModal("Delete Agreement?", `Remove ${item.ownerName || "Owner"} -> ${item.tenantName || "Tenant"} from local storage?`, () => {
+                    agreements = agreements.filter((x) => x.id !== id);
+                    if (selectedId === id) selectedId = agreements[0] ? agreements[0].id : null;
+                    saveAgreements();
+                    renderAll();
+                    showToast("Agreement deleted");
+                  });
+                }
+              });
+
+              document.getElementById("agreementForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const data = readForm();
+                if (selectedId) {
+                  const idx = agreements.findIndex((a) => a.id === selectedId);
+                  if (idx >= 0) agreements[idx] = Object.assign({}, agreements[idx], data);
+                } else {
+                  const rec = Object.assign({ id: "agr-" + Date.now() }, data);
+                  agreements.unshift(rec);
+                  selectedId = rec.id;
+                }
+                saveAgreements();
+                renderAll();
+                showToast("Agreement saved");
+                switchTab("list");
+              });
+
+              document.getElementById("btnGoAutofill").addEventListener("click", () => switchTab("autofill"));
+              document.getElementById("btnDeleteCurrent").addEventListener("click", () => {
+                const a = getSelected();
+                if (!a) return;
+                openConfirmModal("Delete Agreement?", `Remove ${a.ownerName || "Owner"} -> ${a.tenantName || "Tenant"}?`, () => {
+                  agreements = agreements.filter((x) => x.id !== a.id);
+                  selectedId = agreements[0] ? agreements[0].id : null;
+                  saveAgreements();
+                  renderAll();
+                  switchTab("list");
+                  showToast("Agreement deleted");
+                });
+              });
+
+              document.getElementById("btnCopyBookmarklet").addEventListener("click", () => {
+                copyText(document.getElementById("bookmarkletBox").value, "Bookmarklet copied!");
+              });
+
+              ["calcRent", "calcDeposit", "calcMonths", "calcNonRef", "calcAreaType", "calcDhc"].forEach((id) => {
+                document.getElementById(id).addEventListener("input", renderFees);
+                document.getElementById(id).addEventListener("change", renderFees);
+              });
+
+              document.getElementById("btnExportJson").addEventListener("click", () => {
+                downloadFile("igr_agreements_backup.json", JSON.stringify(agreements, null, 2), "application/json");
+                showToast("JSON exported");
+              });
+
+              document.getElementById("btnExportCsv").addEventListener("click", () => {
+                const headers = FORM_FIELDS;
+                const csvRows = [headers.join(",")];
+                agreements.forEach((a) => {
+                  csvRows.push(headers.map((h) => `"${String(a[h] == null ? "" : a[h]).replace(/"/g, '""')}"`).join(","));
+                });
+                downloadFile("igr_agreements.csv", csvRows.join("\n"), "text/csv;charset=utf-8");
+                showToast("CSV exported");
+              });
+
+              document.getElementById("btnLoadFile").addEventListener("click", () => {
+                document.getElementById("importFileInput").click();
+              });
+              document.getElementById("importFileInput").addEventListener("change", (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => importJsonString(String(reader.result || ""));
+                reader.readAsText(file);
+                e.target.value = "";
+              });
+              document.getElementById("btnImportPaste").addEventListener("click", () => {
+                importJsonString(document.getElementById("jsonPasteBox").value.trim());
+              });
+
+              document.getElementById("modalCancel").addEventListener("click", closeConfirmModal);
+              document.getElementById("modalConfirm").addEventListener("click", () => {
+                const fn = pendingModalAction;
+                closeConfirmModal();
+                if (fn) fn();
+              });
+              document.getElementById("confirmModal").addEventListener("click", (e) => {
+                if (e.target.id === "confirmModal") closeConfirmModal();
+              });
+
+
+              // Password Generator
+              function generateStrongPassword() {
+                const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$!";
+                const arr = new Uint32Array(12);
+                if (window.crypto && window.crypto.getRandomValues) {
+                  window.crypto.getRandomValues(arr);
+                } else {
+                  for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * chars.length);
+                }
+                let out = "";
+                for (let i = 0; i < arr.length; i++) out += chars[arr[i] % chars.length];
+                return out;
+              }
+
+              document.getElementById("btnGenPassword").addEventListener("click", () => {
+                const pw = generateStrongPassword();
+                document.getElementById("tokenPassword").value = pw;
+                copyText(pw, "Password generated & copied!");
+              });
+
+              // Document OCR & PDF Text Extraction
+              if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                  "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+              }
+
+              function setScanProgress(pct, label) {
+                const wrap = document.getElementById("scanProgressWrap");
+                const bar = document.getElementById("scanProgressBar");
+                const status = document.getElementById("scanStatusLabel");
+                if (pct >= 0 && pct <= 100) {
+                  wrap.classList.add("show");
+                  bar.style.width = pct + "%";
+                } else {
+                  wrap.classList.remove("show");
+                }
+                if (label) status.value = label;
+              }
+
+              async function extractTextFromImage(source, onProg) {
+                if (!window.Tesseract) throw new Error("OCR library not loaded (check internet connection)");
+                const res = await window.Tesseract.recognize(source, "eng", {
+                  logger: (m) => {
+                    if (m.status === "recognizing text" && typeof m.progress === "number" && onProg) {
+                      onProg(m.progress);
+                    }
+                  }
+                });
+                return (res && res.data && res.data.text) ? res.data.text : "";
+              }
+
+              async function extractTextFromPdf(file, onStatus) {
+                if (!window.pdfjsLib) throw new Error("PDF library not loaded (check internet connection)");
+                const buf = await file.arrayBuffer();
+                const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+                const maxPages = Math.min(pdf.numPages, 4);
+                let combined = "";
+                for (let p = 1; p <= maxPages; p++) {
+                  onStatus(`Reading PDF page ${p}/${maxPages}...`, Math.round(((p - 1) / maxPages) * 100));
+                  const page = await pdf.getPage(p);
+                  let pageText = "";
+                  try {
+                    const tc = await page.getTextContent();
+                    pageText = tc.items.map((it) => it.str).join(" ").trim();
+                  } catch (e) {}
+                  // If PDF is scanned (little/no selectable text), render page to canvas and run OCR
+                  if (pageText.replace(/\s+/g, "").length < 30) {
+                    onStatus(`OCR scanning PDF page ${p}/${maxPages}...`, Math.round(((p - 0.5) / maxPages) * 100));
+                    const vp = page.getViewport({ scale: 2.0 });
+                    const canvas = document.createElement("canvas");
+                    canvas.width = vp.width;
+                    canvas.height = vp.height;
+                    const ctx = canvas.getContext("2d");
+                    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                    pageText = await extractTextFromImage(canvas, (pr) => {
+                      onStatus(`OCR page ${p}/${maxPages}: ${Math.round(pr * 100)}%`, Math.round(((p - 1 + pr) / maxPages) * 100));
+                    });
+                  }
+                  combined += "\n" + pageText;
+                }
+                return combined;
+              }
+
+              function parseDocumentText(text) {
+                const clean = text.replace(/\r/g, "");
+                const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean);
+
+                // Aadhaar (12 digits, often 4-4-4)
+                let aadhaar = "";
+                const aaMatch = clean.match(/\b([2-9]\d{3})\s*(\d{4})\s*(\d{4})\b/);
+                if (aaMatch) aadhaar = `${aaMatch[1]} ${aaMatch[2]} ${aaMatch[3]}`;
+
+                // PAN
+                let pan = "";
+                const panMatch = clean.match(/\b([A-Z]{5}\d{4}[A-Z])\b/);
+                if (panMatch) pan = panMatch[1];
+
+                // DOB
+                let dob = "";
+                const dobMatch = clean.match(/(?:DOB|Birth|जन्म[^\d]{0,12})[:\s]*([0-3]\d[\/\-][0-1]\d[\/\-](?:19|20)\d{2})/i)
+                  || clean.match(/\b([0-3]\d[\/\-][0-1]\d[\/\-](?:19|20)\d{2})\b/);
+                if (dobMatch) dob = dobMatch[1].replace(/-/g, "/");
+
+                // Gender
+                let gender = "";
+                if (/\bFEMALE\b|महिला/i.test(clean)) gender = "Female";
+                else if (/\bMALE\b|पुरुष/i.test(clean)) gender = "Male";
+
+                // Mobile (Indian 10-digit)
+                let mobile = "";
+                const mobMatch = clean.match(/(?:\+91[\s-]?)?\b([6-9]\d{9})\b/);
+                if (mobMatch) mobile = mobMatch[1];
+
+                // Email
+                let email = "";
+                const emMatch = clean.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/);
+                if (emMatch) {
+                  const cand = emMatch[0];
+                  if (!/uidai\.gov\.in/i.test(cand)) email = cand;
+                }
+
+                // Address (look after "Address:")
+                let address = "";
+                const addrMatch = clean.match(/Address[:\s]+([\s\S]{12,240}?)(?:\b\d{6}\b)/i);
+                if (addrMatch) {
+                  const pinMatch = clean.slice(addrMatch.index).match(/\b\d{6}\b/);
+                  address = (addrMatch[1] + (pinMatch ? " " + pinMatch[0] : "")).replace(/\s+/g, " ").trim();
+                }
+
+                // Name heuristic: line right before DOB line containing 2-4 English words
+                let name = "";
+                for (let i = 0; i < lines.length; i++) {
+                  if (/DOB|Birth|जन्म/i.test(lines[i])) {
+                    for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
+                      const l = lines[j].replace(/[^A-Za-z\s.]/g, "").trim();
+                      if (/^[A-Za-z]+(?:\s+[A-Za-z.]+){1,3}$/.test(l) && !/government|india|authority|unique|identification/i.test(l)) {
+                        name = l;
+                        break;
+                      }
+                    }
+                    break;
+                  }
+                }
+
+                return { name, dob, gender, aadhaar, pan, mobile, email, address };
+              }
+
+              async function handleScanFiles(fileList) {
+                const files = Array.from(fileList || []);
+                if (!files.length) return;
+                let fullText = "";
+                try {
+                  for (let i = 0; i < files.length; i++) {
+                    const f = files[i];
+                    setScanProgress(10, `Processing ${f.name} (${i + 1}/${files.length})...`);
+                    if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) {
+                      fullText += "\n" + await extractTextFromPdf(f, (msg, pct) => setScanProgress(pct, msg));
+                    } else {
+                      fullText += "\n" + await extractTextFromImage(f, (pr) => {
+                        setScanProgress(Math.round(pr * 100), `OCR ${f.name}: ${Math.round(pr * 100)}%`);
+                      });
+                    }
+                  }
+                  const parsed = parseDocumentText(fullText);
+                  document.getElementById("exName").value = parsed.name;
+                  document.getElementById("exDob").value = parsed.dob;
+                  document.getElementById("exGender").value = parsed.gender;
+                  document.getElementById("exAadhaar").value = parsed.aadhaar;
+                  document.getElementById("exPan").value = parsed.pan;
+                  document.getElementById("exMobile").value = parsed.mobile;
+                  document.getElementById("exEmail").value = parsed.email;
+                  document.getElementById("exAddress").value = parsed.address;
+                  document.getElementById("rawOcrText").value = fullText.trim();
+                  document.getElementById("extractedPreview").classList.add("show");
+                  setScanProgress(100, `Done — processed ${files.length} file(s). Review fields below.`);
+                  showToast("Extraction complete");
+                } catch (err) {
+                  setScanProgress(-1, "Error: " + (err.message || "Could not process file"));
+                  showToast("Could not scan file");
+                }
+              }
+
+              const dropzone = document.getElementById("dropzone");
+              const scanFileInput = document.getElementById("scanFileInput");
+              dropzone.addEventListener("click", () => scanFileInput.click());
+              dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); scanFileInput.click(); } });
+              dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+              dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+              dropzone.addEventListener("drop", (e) => {
+                e.preventDefault();
+                dropzone.classList.remove("dragover");
+                handleScanFiles(e.dataTransfer.files);
+              });
+              scanFileInput.addEventListener("change", (e) => {
+                handleScanFiles(e.target.files);
+                e.target.value = "";
+              });
+
+              document.getElementById("btnApplyExtracted").addEventListener("click", () => {
+                const target = document.getElementById("scanTarget").value; // "owner" | "tenant"
+                const pfx = target === "tenant" ? "tenant" : "owner";
+                const map = [
+                  ["exName", pfx + "Name"],
+                  ["exDob", pfx + "Dob"],
+                  ["exGender", pfx + "Gender"],
+                  ["exAadhaar", pfx + "Aadhaar"],
+                  ["exPan", pfx + "Pan"],
+                  ["exMobile", pfx + "Mobile"],
+                  ["exEmail", pfx + "Email"],
+                  ["exAddress", pfx + "Address"]
+                ];
+                let filled = 0;
+                map.forEach(([srcId, dstId]) => {
+                  const val = document.getElementById(srcId).value.trim();
+                  if (val) {
+                    document.getElementById(dstId).value = val;
+                    filled++;
+                  }
+                });
+                switchTab("form");
+                showToast(`Filled ${filled} ${target} field(s) — tap Save Agreement`);
+              });
+
+              document.getElementById("btnClearExtracted").addEventListener("click", () => {
+                ["exName", "exDob", "exAadhaar", "exPan", "exMobile", "exEmail", "exAddress", "rawOcrText"].forEach((id) => {
+                  document.getElementById(id).value = "";
+                });
+                document.getElementById("exGender").value = "";
+                document.getElementById("extractedPreview").classList.remove("show");
+                setScanProgress(-1, "Ready — select image or PDF files");
+              });
+
+
+              // Optional Native Android Bridge sync
+              function syncSelectedToNative() {
+                const a = getSelected();
+                if (a && window.AndroidBridge && typeof window.AndroidBridge.syncAgreement === "function") {
+                  try { window.AndroidBridge.syncAgreement(JSON.stringify(a)); } catch (e) {}
+                }
+              }
+              window.onTokenCaptured = function(token) {
+                const a = getSelected();
+                if (!a || !token) return;
+                a.tokenNo = String(token).trim();
+                if (a.status === "Draft") a.status = "Token Created";
+                saveAgreements();
+                renderAll();
+                showToast("Token captured: " + a.tokenNo);
+              };
+              const _origRenderAll = renderAll;
+              renderAll = function() {
+                _origRenderAll();
+                syncSelectedToNative();
+              };
+
+              renderAll();
+            </script>
+          </body>
+          </html>
+          HTML_EOF
+
+      - name: Build Windows EXE
+        run: pyinstaller --onefile --windowed --icon=app.ico --add-data "index.html;." --name "IGR-Filler-Pro" desktop_app.py
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: IGR-Filler-Pro-Windows-EXE
+          path: dist/IGR-Filler-Pro.exe
